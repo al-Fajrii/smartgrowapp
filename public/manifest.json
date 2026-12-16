@@ -1,8 +1,8 @@
 {
   "id": "./?source=pwa",
-  "name": "SmartGrow Pemantauan Kebun",
+  "name": "SmartGrow",
   "short_name": "SmartGrow",
-  "description": "Aplikasi pintar IoT berbasis cloud Supabase untuk memantau dan mengontrol sistem hidroponik secara otomatis.",
+  "description": "Aplikasi pintar berbasis cloud Supabase untuk memantau dan mengontrol sistem hidroponik secara otomatis.",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",

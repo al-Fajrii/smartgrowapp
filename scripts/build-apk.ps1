@@ -116,7 +116,15 @@ if ($LASTEXITCODE -ne 0) {
 
 $src = Join-Path $root "android\app\build\outputs\apk\debug\app-debug.apk"
 $dst = Join-Path $root "SmartGrow-IoT-Prototype.apk"
+$webDownloadDir = Join-Path $root "public\downloads"
+$webDownloadDst = Join-Path $webDownloadDir "SmartGrow-Mobile.apk"
 Copy-Item $src $dst -Force
+if (-not (Test-Path $webDownloadDir)) {
+    New-Item -ItemType Directory -Path $webDownloadDir -Force | Out-Null
+}
+Copy-Item $src $webDownloadDst -Force
 Set-Location $root
 
-Write-Host "`nSELESAI! File APK terbaru siap di: $dst" -ForegroundColor Green
+Write-Host "`nSELESAI! File APK terbaru siap di:" -ForegroundColor Green
+Write-Host "  - $dst" -ForegroundColor Green
+Write-Host "  - $webDownloadDst (untuk Website & Vercel)" -ForegroundColor Green
