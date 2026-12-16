@@ -124,14 +124,6 @@
                             </a>
                         </div>
 
-                        <div class="sg-download-footnote">
-                            <span>Android 8.0+</span>
-                            <span>&bull;</span>
-                            <span>Update <?= esc($apk_updated) ?></span>
-                            <span>&bull;</span>
-                            <span>Tanpa XAMPP / Server Lokal</span>
-                        </div>
-
                         <!-- Edge Case UX: Catatan otomatis jika dibuka dari iPhone/iOS -->
                         <div class="sg-platform-notice d-none" id="iosNoticeBox" role="status">
                             <i class="bi bi-info-circle-fill me-1"></i>
@@ -547,7 +539,7 @@
         <div class="container">
             <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 text-center text-md-start">
                 <div>
-                    &copy; <?= date('Y') ?> <strong style="color:var(--ink-primary);">SmartGrow</strong> &mdash; Pemantauan &amp; Otomasi Hidroponik Berbasis ESP32, Supabase, dan Android.
+                    &copy; <?= date('Y') ?> <strong style="color:var(--ink-primary);">SmartGrow</strong> &mdash; Pemantauan &amp; Otomasi Hidroponik Berbasis ESP32, Supabase, dan Android &bull; <span class="font-mono-sg">Android 8.0+</span>.
                 </div>
                 <div class="d-flex align-items-center gap-3">
                     <a href="#fitur">Fitur</a>
