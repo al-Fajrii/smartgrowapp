@@ -1,0 +1,52 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/build-vercel.mjs",
+  "outputDirectory": "dist",
+  "framework": null,
+  "rewrites": [
+    {
+      "source": "/download/apk",
+      "destination": "/SmartGrow-Mobile.apk"
+    },
+    {
+      "source": "/mobile",
+      "destination": "/mobile/index.html"
+    },
+    {
+      "source": "/mobile/",
+      "destination": "/mobile/index.html"
+    },
+    {
+      "source": "/app",
+      "destination": "/mobile/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/SmartGrow-Mobile.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"SmartGrow-Mobile.apk\""
+        }
+      ]
+    },
+    {
+      "source": "/download/apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"SmartGrow-Mobile.apk\""
+        }
+      ]
+    }
+  ]
+}

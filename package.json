@@ -4,6 +4,7 @@
   "private": true,
   "description": "SmartGrow IoT Hydroponic Mobile App Wrapper (Capacitor Android + Supabase Cloud)",
   "scripts": {
+    "build": "node scripts/build-vercel.mjs",
     "build:www": "php scripts/build-mobile-www.php",
     "android:init": "php scripts/build-mobile-www.php && npx cap add android",
     "android:sync": "php scripts/build-mobile-www.php && npx cap sync android",

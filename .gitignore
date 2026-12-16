@@ -135,6 +135,7 @@ android/app/build/
 android/build/
 android/local.properties
 *.apk
+!public/downloads/SmartGrow-Mobile.apk
 *.aab
 *.keystore
 *.jks

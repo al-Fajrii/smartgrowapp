@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>SmartGrow — Mobile App</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#188655">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="icon" type="image/png" href="./assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192x192.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="./assets/css/smartgrow.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="pwa-shell">
+        <div id="screen-dashboard" class="screen-pane">
+            
+<!-- Header Bersih Khusus Mobile -->
+<header class="pwa-header d-flex align-items-center justify-content-between gap-2">
+    <div class="d-flex align-items-center gap-2 min-w-0">
+        <span class="brand-logo-box flex-shrink-0">
+            <img src="./assets/icons/icon-192x192.png" alt="Logo SmartGrow" class="brand-logo-img">
+        </span>
+        <div class="min-w-0">
+            <h1 class="brand-title text-truncate">Smart<span class="text-success">Grow</span></h1>
+            <small class="header-submeta text-truncate d-block">Pemantauan Kebun Hidroponik</small>
+        </div>
+    </div>
+
+    <span class="online-pill flex-shrink-0 " id="onlineBadge">
+        <span class="online-dot" id="onlineDot"></span>
+        <span id="onlineBadgeText">Terhubung</span>
+    </span>
+</header>
+
+<div class="app-content-pad pt-3">
+    <!-- Banner Peringatan Kondisi Kebun -->
+    <div id="extremeAlertBanner" class="alert-extreme-banner mb-3 d-none"
+        role="alert">
+        <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-exclamation-triangle-fill fs-5 mt-1 flex-shrink-0"></i>
+            <div class="min-w-0">
+                <div class="fw-bold" style="font-size: 0.8rem;">Perhatian Kebun!</div>
+                <div id="extremeAlertText" style="font-size: 0.73rem;">
+                                    </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kartu Utama Ringkasan Kebun & Profil Tanaman -->
+    <div class="forest-summary-bar mb-3">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+            <div class="min-w-0">
+                <div class="forest-eyebrow">PROFIL PERAWATAN TANAMAN</div>
+                <div class="fw-bold text-truncate" style="font-size: 1.02rem; line-height: 1.25;"
+                    id="activePresetLabel">
+                    Selada Hidroponik                </div>
+                <div class="forest-guide-note" id="activePresetGuide">
+                    Estimasi panen 30–35 hari • Suhu udara sejuk &amp; kelembaban merata                </div>
+            </div>
+            <button type="button" onclick="switchScreen('screen-control')" class="btn-hero-action flex-shrink-0">
+                <i class="bi bi-sliders"></i>
+                <span>Pilih Tanaman</span>
+            </button>
+        </div>
+
+        <!-- Baris Status Ringkas Kesehatan Kebun & Peralatan -->
+        <div class="hero-status-chips">
+            <span class="hero-chip is-good" id="heroHealthChip">
+                <i class="bi bi-check-circle-fill"
+                    id="heroHealthIcon"></i>
+                <span id="heroHealthText">Menunggu pembacaan sensor</span>
+            </span>
+            <span class="hero-chip is-neutral" id="heroEquipChip">
+                <i class="bi bi-lightning-charge-fill"></i>
+                <span id="heroEquipText">Siram Auto (ON) • Lampu Terjadwal • Otomasi Aktif</span>
+            </span>
+            <button type="button" onclick="openTankFlushPanel()"
+                class="hero-chip hero-chip-btn is-neutral"
+                id="heroFlushChip" title="Lihat jadwal kuras air tandon">
+                <i class="bi bi-droplet-half"
+                    id="heroFlushIcon"></i>
+                <span id="heroFlushText">Kuras Tandon: 14 hari lagi</span>
+            </button>
+        </div>
+
+        <!-- Bar Progres Umur Tanam (HST) & Hitung Mundur Panen -->
+        <div class="hero-growth-box">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                <span class="hero-growth-label text-truncate">
+                    <i class="bi bi-calendar2-check-fill me-1"></i>
+                    <span id="heroHstText">Hari ke-1 dari 32</span>
+                    &bull;
+                    <strong id="heroStageBadge">Fase Bibit</strong>
+                </span>
+                <span class="hero-harvest-eta flex-shrink-0 "
+                    id="heroHarvestCountdown">
+                    Panen ±31 hari lagi                </span>
+            </div>
+            <div class="hero-growth-track" role="progressbar"
+                aria-valuenow="4" aria-valuemin="0" aria-valuemax="100">
+                <div class="hero-growth-fill" id="heroGrowthFill"
+                    style="width: 4%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KARTU KONDISI LINGKUNGAN & AIR (MOBILE 2+1 PRESISI) -->
+    <div class="section-heading">
+        <span class="text-truncate"><i class="bi bi-thermometer-half me-1 text-success"></i>KONDISI KEBUN SAAT INI</span>
+    </div>
+
+    <div class="telemetry-grid mb-4">
+        <!-- Kartu 1: SUHU UDARA (°C) -->
+        <div class="card telemetry-card border-0 tone-card-secondary" id="cardBoxTemp">
+            <div class="telemetry-card-top">
+                <span class="telemetry-icon-wrap">
+                    <i class="bi bi-thermometer-half"></i>
+                </span>
+                <span class="threshold-target-pill" id="rangeTemp">
+                    18.0–28.0°C
+                </span>
+            </div>
+            <div class="telemetry-card-mid">
+                <div class="telemetry-label">SUHU UDARA</div>
+                <div class="telemetry-value">
+                    <span id="valTemp">0.0</span><small class="telemetry-unit">°C</small>
+                </div>
+            </div>
+            <div class="telemetry-card-foot">
+                <span class="telemetry-status" id="badgeTemp">
+                    <i class="bi bi-hourglass-split flex-shrink-0" id="iconTemp"></i>
+                    <span class="text-truncate" id="textTemp">Memuat Cloud...</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Kartu 2: KELEMBABAN TANAH (%) -->
+        <div class="card telemetry-card border-0 tone-card-secondary" id="cardBoxMoisture">
+            <div class="telemetry-card-top">
+                <span class="telemetry-icon-wrap">
+                    <i class="bi bi-moisture"></i>
+                </span>
+                <span class="threshold-target-pill" id="rangeMoisture">
+                    60–80%
+                </span>
+            </div>
+            <div class="telemetry-card-mid">
+                <div class="telemetry-label">KELEMBABAN TANAH</div>
+                <div class="telemetry-value">
+                    <span id="valMoisture">0</span><small class="telemetry-unit">%</small>
+                </div>
+            </div>
+            <div class="telemetry-card-foot">
+                <span class="telemetry-status" id="badgeMoisture">
+                    <i class="bi bi-hourglass-split flex-shrink-0" id="iconMoisture"></i>
+                    <span class="text-truncate" id="textMoisture">Memuat Cloud...</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Kartu 3: ISI TANGKI AIR (Full Width Mobile Card) -->
+        <div class="card telemetry-card telemetry-card-wide border-0 tone-card-secondary" id="cardBoxWater">
+            <div class="telemetry-wide-left">
+                <span class="telemetry-icon-wrap telemetry-icon-lg">
+                    <i class="bi bi-droplet-half"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="telemetry-label mb-0">ISI TANGKI AIR</div>
+                    <div class="telemetry-value" id="valWater">-</div>
+                </div>
+            </div>
+            <div class="telemetry-wide-right">
+                <span class="threshold-target-pill mb-1">Tandon Utama</span>
+                <span class="telemetry-status" id="badgeWater">
+                    <i class="bi bi-hourglass-split flex-shrink-0" id="iconWater"></i>
+                    <span class="text-truncate" id="textWater">Memuat Cloud...</span>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+            <!-- ==========================================================================
+     MENU RIWAYAT (MOBILE-ONLY): GRAFIK 24 JAM & 1 BULAN + TABEL RINGKASAN
+     ========================================================================== -->
+<div class="app-content-pad pb-3">
+    <div id="section-riwayat" class="card chart-card border-0 mb-3">
+        <!-- Grafik Perkembangan Suhu Udara & Kelembaban Tanah -->
+        <div class="d-flex flex-column">
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                <div class="min-w-0">
+                    <h2 class="h6 fw-extrabold mb-0" style="font-size: 0.85rem; font-weight: 800; letter-spacing: 0.02em;">
+                        GRAFIK SUHU UDARA &amp; TANAH
+                    </h2>
+                    <small class="text-muted d-block" style="font-size: 0.7rem; line-height: 1.35;" id="chartRangeInfoLabel">
+                        Riwayat 24 jam terakhir (diringkas otomatis ke bulanan)
+                    </small>
+                </div>
+                <small class="text-muted flex-shrink-0 fw-semibold" style="font-size: 0.68rem;" id="lastTimestampLabel">
+                    an ke WIB                </small>
+            </div>
+
+            <!-- Baris Filter Ganda Mobile: Rentang Waktu (24 Jam | 1 Bulan) & Parameter (Suhu °C | Tanah %) -->
+            <div class="chart-toolbar-row mb-2">
+                <div class="chart-mode-seg" role="group" aria-label="Rentang Waktu Grafik">
+                    <button type="button" class="chart-seg-btn active" id="btnRange24h"
+                        onclick="setChartTimeRange('24h')">
+                        24 Jam
+                    </button>
+                    <button type="button" class="chart-seg-btn" id="btnRange30d"
+                        onclick="setChartTimeRange('30d')">
+                        1 Bulan
+                    </button>
+                </div>
+
+                <div class="chart-mode-seg" role="group" aria-label="Parameter Grafik">
+                    <button type="button" class="chart-seg-btn active" id="btnChartModeTemp"
+                        onclick="setChartMetricMode('temp')">
+                        Suhu (°C)
+                    </button>
+                    <button type="button" class="chart-seg-btn" id="btnChartModeMoisture"
+                        onclick="setChartMetricMode('moisture')">
+                        Tanah (%)
+                    </button>
+                </div>
+            </div>
+
+            <div class="chart-live-box mb-3">
+                <canvas id="telemetryHistoryChart" aria-label="Grafik Perkembangan Suhu Udara dan Kelembaban Tanah"></canvas>
+            </div>
+        </div>
+
+        <!-- Tabel Catatan Dinamis (Mengikuti Pilihan 24 Jam atau 1 Bulan) -->
+        <div class="history-log-column d-flex flex-column">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <span class="fw-bold text-truncate" style="font-size: 0.75rem; color: var(--tp-ink);" id="historyTableTitle">
+                    <i class="bi bi-clock-history text-success me-1"></i>Catatan 24 Jam Terakhir
+                </span>
+            </div>
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-sm table-hover align-middle sensor-log-table">
+                    <thead>
+                        <tr>
+                            <th class="ps-2" id="historyColTimeHeader">Jam</th>
+                            <th>Suhu Udara</th>
+                            <th>Tanah</th>
+                            <th class="pe-2">Tangki</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sensorLogTableBody">
+                                                <tr>
+                            <td colspan="4" class="text-center text-muted py-3">Belum ada catatan sensor</td>
+                        </tr>
+                                            </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <button type="button" onclick="switchScreen('screen-control')" class="btn-cta-control w-100">
+        <span><i class="bi bi-sliders me-2"></i>Atur Tanaman &amp; Peralatan Kebun</span>
+        <i class="bi bi-chevron-right"></i>
+    </button>
+</div>
+
+        </div>
+
+        <div id="screen-control" class="screen-pane d-none">
+            
+<!-- Header Screen Kontrol Kebun (Mobile) -->
+<header class="pwa-header d-flex align-items-center justify-content-between gap-2">
+    <div class="d-flex align-items-center gap-2 min-w-0">
+        <button type="button" class="btn-back-header flex-shrink-0" onclick="switchScreen('screen-dashboard')"
+            aria-label="Kembali ke Beranda" title="Kembali">
+            <i class="bi bi-chevron-left fw-bold"></i>
+        </button>
+        <div class="min-w-0">
+            <h2 class="brand-title text-truncate">Kontrol Kebun</h2>
+        </div>
+    </div>
+
+    <span class="sync-pill-badge flex-shrink-0" id="presetSyncStatusBadge">
+        <i class="bi bi-check2-circle me-1"></i>Tersimpan
+    </span>
+</header>
+
+<div class="app-content-pad pt-3 pb-3">
+    <!-- 1. PERALATAN KEBUN (POMPA PENYIRAMAN & LAMPU TANAM) -->
+    <div class="section-heading">
+        <span class="text-truncate"><i class="bi bi-toggles me-1 text-success"></i>PERALATAN KEBUN</span>
+    </div>
+
+    <div class="list-group control-list-group mb-4">
+        <!-- 1. POMPA AIR & PENYIRAMAN OTOMATIS (BERDASARKAN KELEMBABAN TANAH) -->
+        <div class="list-group-item control-row-tap" onclick="handleAutomationRowTap(event, 'pump_auto')">
+            <div class="control-item-body">
+                <span class="control-item-icon is-active" id="iconPompaAir">
+                    <i class="bi bi-water"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="control-item-title">Pompa Penyiraman &amp; Air</div>
+                    <small class="text-success fw-semibold d-block text-truncate"
+                        id="statusPompaAir" style="font-size: 0.72rem;">
+                        Menyiram Otomatis (Tanah < 60%)                    </small>
+                </div>
+            </div>
+            <div class="control-item-action">
+                <button type="button" class="btn-auto-mode active"
+                    id="btnAutoPump"
+                    onclick="toggleAutoModeButton(event, 'pump_auto')">
+                    <i class="bi bi-magic me-1"></i><span>AUTO</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. LAMPU TANAM (AUTO / MANUAL + JADWAL MULAI NYALA & ISTIRAHAT) -->
+        <div class="list-group-item light-schedule-item">
+            <div class="d-flex align-items-center justify-content-between gap-2 w-100 control-row-tap"
+                onclick="handleAutomationRowTap(event, 'grow_light_auto')">
+                <div class="control-item-body">
+                    <span class="control-item-icon is-active" id="iconGrowLights">
+                        <i class="bi bi-brightness-high"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="control-item-title">Lampu Tanam</div>
+                        <small class="text-muted fw-semibold d-block text-truncate"
+                            id="statusGrowLights" style="font-size: 0.72rem;">
+                            Istirahat Gelap (Nyala 06:00)                        </small>
+                    </div>
+                </div>
+                <div class="control-item-action">
+                    <button type="button" class="btn-auto-mode active"
+                        id="btnAutoLight"
+                        onclick="toggleAutoModeButton(event, 'grow_light_auto')">
+                        <i class="bi bi-magic me-1"></i><span>AUTO</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="light-hours-wrap " id="lightHoursWrap">
+                <div class="light-hours-grid">
+                    <div class="light-hour-box">
+                        <label for="selectLightOnHour" class="light-hour-label">Mulai Menyala</label>
+                        <select id="selectLightOnHour" class="form-select form-select-sm light-hour-select"
+                            onchange="updateLightScheduleHours()">
+                                                            <option value="0" >
+                                    00:00 WIB                                </option>
+                                                            <option value="1" >
+                                    01:00 WIB                                </option>
+                                                            <option value="2" >
+                                    02:00 WIB                                </option>
+                                                            <option value="3" >
+                                    03:00 WIB                                </option>
+                                                            <option value="4" >
+                                    04:00 WIB                                </option>
+                                                            <option value="5" >
+                                    05:00 WIB                                </option>
+                                                            <option value="6" selected>
+                                    06:00 WIB                                </option>
+                                                            <option value="7" >
+                                    07:00 WIB                                </option>
+                                                            <option value="8" >
+                                    08:00 WIB                                </option>
+                                                            <option value="9" >
+                                    09:00 WIB                                </option>
+                                                            <option value="10" >
+                                    10:00 WIB                                </option>
+                                                            <option value="11" >
+                                    11:00 WIB                                </option>
+                                                            <option value="12" >
+                                    12:00 WIB                                </option>
+                                                            <option value="13" >
+                                    13:00 WIB                                </option>
+                                                            <option value="14" >
+                                    14:00 WIB                                </option>
+                                                            <option value="15" >
+                                    15:00 WIB                                </option>
+                                                            <option value="16" >
+                                    16:00 WIB                                </option>
+                                                            <option value="17" >
+                                    17:00 WIB                                </option>
+                                                            <option value="18" >
+                                    18:00 WIB                                </option>
+                                                            <option value="19" >
+                                    19:00 WIB                                </option>
+                                                            <option value="20" >
+                                    20:00 WIB                                </option>
+                                                            <option value="21" >
+                                    21:00 WIB                                </option>
+                                                            <option value="22" >
+                                    22:00 WIB                                </option>
+                                                            <option value="23" >
+                                    23:00 WIB                                </option>
+                                                    </select>
+                    </div>
+                    <div class="light-hour-box">
+                        <label for="selectLightOffHour" class="light-hour-label">Mulai Istirahat Gelap</label>
+                        <select id="selectLightOffHour" class="form-select form-select-sm light-hour-select"
+                            onchange="updateLightScheduleHours()">
+                                                            <option value="0" >
+                                    00:00 WIB                                </option>
+                                                            <option value="1" >
+                                    01:00 WIB                                </option>
+                                                            <option value="2" >
+                                    02:00 WIB                                </option>
+                                                            <option value="3" >
+                                    03:00 WIB                                </option>
+                                                            <option value="4" >
+                                    04:00 WIB                                </option>
+                                                            <option value="5" >
+                                    05:00 WIB                                </option>
+                                                            <option value="6" >
+                                    06:00 WIB                                </option>
+                                                            <option value="7" >
+                                    07:00 WIB                                </option>
+                                                            <option value="8" >
+                                    08:00 WIB                                </option>
+                                                            <option value="9" >
+                                    09:00 WIB                                </option>
+                                                            <option value="10" >
+                                    10:00 WIB                                </option>
+                                                            <option value="11" >
+                                    11:00 WIB                                </option>
+                                                            <option value="12" >
+                                    12:00 WIB                                </option>
+                                                            <option value="13" >
+                                    13:00 WIB                                </option>
+                                                            <option value="14" >
+                                    14:00 WIB                                </option>
+                                                            <option value="15" >
+                                    15:00 WIB                                </option>
+                                                            <option value="16" >
+                                    16:00 WIB                                </option>
+                                                            <option value="17" >
+                                    17:00 WIB                                </option>
+                                                            <option value="18" >
+                                    18:00 WIB                                </option>
+                                                            <option value="19" >
+                                    19:00 WIB                                </option>
+                                                            <option value="20" selected>
+                                    20:00 WIB                                </option>
+                                                            <option value="21" >
+                                    21:00 WIB                                </option>
+                                                            <option value="22" >
+                                    22:00 WIB                                </option>
+                                                            <option value="23" >
+                                    23:00 WIB                                </option>
+                                                    </select>
+                    </div>
+                </div>
+                <small class="light-cycle-caption d-block text-truncate" id="lightCycleNote">
+                    <i class="bi bi-sun-fill text-warning me-1"></i><span>14 jam terang • 10 jam istirahat gelap</span>
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. UMUR TANAM (HST) & HITUNG MUNDUR PANEN -->
+    <div class="section-heading">
+        <span class="text-truncate"><i class="bi bi-calendar2-heart me-1 text-success"></i>UMUR TANAM &amp; JADWAL PANEN</span>
+        <span class="section-pill-badge flex-shrink-0" id="ctrlStagePillBadge">Fase Bibit</span>
+    </div>
+
+    <div class="card chart-card border-0 growth-stage-card mb-4">
+        <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+            <div class="min-w-0">
+                <div class="growth-hst-headline" id="ctrlHstTitle">
+                    Hari ke-1 <span class="text-muted fw-semibold" style="font-size: 0.78rem;">dari 32 hari</span>
+                </div>
+                <div class="growth-date-sub" id="ctrlHarvestDateInfo">
+                    Tanam: 16 Dec 2026 &bull; Estimasi Panen: <strong>16 Jan 2027</strong>
+                </div>
+            </div>
+            <span class="growth-eta-badge  flex-shrink-0"
+                id="ctrlCountdownChip">
+                <i class="bi bi-hourglass-split me-1"></i>
+                <span>31 hari lagi</span>
+            </span>
+        </div>
+
+        <!-- Progress Bar Pertumbuhan -->
+        <div class="growth-card-track mb-2">
+            <div class="growth-card-fill" id="ctrlGrowthFill" style="width: 4%;"></div>
+        </div>
+
+        <p class="growth-stage-note mb-3" id="ctrlStageDesc">
+            <i class="bi bi-info-circle-fill text-success me-1"></i>Jaga suhu udara sejuk &amp; media tetap lembab agar akar baru cepat beradaptasi        </p>
+
+        <!-- Pilihan Cepat 3 Fase Pertumbuhan -->
+        <div class="growth-subcaption mb-2">Sesuaikan tahap pertumbuhan tanaman saat ini:</div>
+        <div class="growth-stages-grid mb-3" id="ctrlStagesGrid">
+                        <button type="button"
+                class="growth-stage-step active"
+                onclick="selectGrowthStage('bibit')">
+                <span class="stage-step-num">1. Bibit</span>
+                <span class="stage-step-days">Hari 1–10</span>
+            </button>
+                        <button type="button"
+                class="growth-stage-step "
+                onclick="selectGrowthStage('remaja')">
+                <span class="stage-step-num">2. Remaja</span>
+                <span class="stage-step-days">Hari 11–21</span>
+            </button>
+                        <button type="button"
+                class="growth-stage-step "
+                onclick="selectGrowthStage('dewasa')">
+                <span class="stage-step-num">3. Dewasa</span>
+                <span class="stage-step-days">Hari 22–32</span>
+            </button>
+                    </div>
+
+        <!-- Baris Tanggal Mulai Tanam & Tombol Mulai Tanam Baru -->
+        <div class="growth-date-actions">
+            <div class="growth-date-field">
+                <label for="inputPlantedDate" class="growth-date-label">Tanggal Mulai Tanam</label>
+                <input type="date" id="inputPlantedDate"
+                    class="form-control growth-date-input"
+                    value="2026-12-16"
+                    max="2026-12-16"
+                    onchange="updatePlantedDateInput(this.value)">
+            </div>
+            <button type="button" class="btn-reset-planting" onclick="resetPlantingToday()"
+                title="Atur ulang ke Hari ke-1 untuk bibit yang baru ditanam hari ini">
+                <i class="bi bi-calendar-plus"></i>
+                <span>Mulai Tanam Baru</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. KATALOG REKOMENDASI RISET MENDALAM (TERKUNCI STANDAR ILMIAH) -->
+    <div class="section-heading mb-1">
+        <span class="text-truncate"><i class="bi bi-patch-check-fill me-1 text-success"></i>REKOMENDASI RISET MENDALAM</span>
+        <span class="section-pill-badge flex-shrink-0"><i class="bi bi-award-fill me-1"></i>Teruji Riset</span>
+    </div>
+    <p class="preset-section-subnote mb-2">
+        Parameter suhu udara dan kelembaban tanah ideal telah dikalibrasi melalui riset agronomi.
+    </p>
+
+    <div class="preset-catalog-list mb-3" id="researchPresetCardsContainer">
+                <button type="button"
+            class="preset-choice-card is-research-card active"
+            data-preset-key="selada"
+            onclick="selectPreset('selada')">
+            <span class="preset-choice-icon">
+                <i class="bi bi-flower3"></i>
+            </span>
+            <span class="preset-choice-body">
+                <span class="preset-title-row">
+                    <span class="preset-choice-title">Selada Hidroponik</span>
+                    <span class="preset-origin-tag is-research"><i class="bi bi-shield-fill-check"></i>Riset</span>
+                </span>
+                <span class="preset-choice-guide">Estimasi panen 30–35 hari • Suhu udara sejuk &amp; kelembaban merata</span>
+                <span class="preset-choice-meta">
+                    Panen ±32 hari &bull;
+                    Suhu 18–28°C &bull;
+                    Tanah 60–80%
+                </span>
+            </span>
+            <span class="preset-choice-status is-active">
+                                    <i class="bi bi-check-circle-fill"></i>
+                    <span>Dipakai</span>
+                            </span>
+        </button>
+                <button type="button"
+            class="preset-choice-card is-research-card "
+            data-preset-key="pakcoy"
+            onclick="selectPreset('pakcoy')">
+            <span class="preset-choice-icon">
+                <i class="bi bi-tree"></i>
+            </span>
+            <span class="preset-choice-body">
+                <span class="preset-title-row">
+                    <span class="preset-choice-title">Pakcoy Hidroponik</span>
+                    <span class="preset-origin-tag is-research"><i class="bi bi-shield-fill-check"></i>Riset</span>
+                </span>
+                <span class="preset-choice-guide">Estimasi panen 25–30 hari • Pertumbuhan daun cepat &amp; renyah</span>
+                <span class="preset-choice-meta">
+                    Panen ±28 hari &bull;
+                    Suhu 18–28°C &bull;
+                    Tanah 60–78%
+                </span>
+            </span>
+            <span class="preset-choice-status ">
+                                    <span>Pilih</span>
+                            </span>
+        </button>
+                <button type="button"
+            class="preset-choice-card is-research-card "
+            data-preset-key="stroberi"
+            onclick="selectPreset('stroberi')">
+            <span class="preset-choice-icon">
+                <i class="bi bi-flower2"></i>
+            </span>
+            <span class="preset-choice-body">
+                <span class="preset-title-row">
+                    <span class="preset-choice-title">Stroberi Hidroponik</span>
+                    <span class="preset-origin-tag is-research"><i class="bi bi-shield-fill-check"></i>Riset</span>
+                </span>
+                <span class="preset-choice-guide">Estimasi panen 60–75 hari • Suhu udara sejuk optimal hingga berbuah</span>
+                <span class="preset-choice-meta">
+                    Panen ±65 hari &bull;
+                    Suhu 16–25°C &bull;
+                    Tanah 55–75%
+                </span>
+            </span>
+            <span class="preset-choice-status ">
+                                    <span>Pilih</span>
+                            </span>
+        </button>
+            </div>
+
+    <div class="preset-section-divider"></div>
+
+    <!-- 4. KATALOG PRESET KUSTOM PENGGUNA (CRUD: TAMBAH, PILIH, EDIT, HAPUS) -->
+    <div class="section-heading mb-1">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+            <span class="text-truncate"><i class="bi bi-sliders2 me-1 text-success"></i>PRESET KUSTOM SAYA</span>
+            <span class="custom-count-pill" id="customPresetCountBadge">0</span>
+        </div>
+        <button type="button" class="btn-add-preset flex-shrink-0" onclick="openPresetModal()">
+            <i class="bi bi-plus-lg"></i>
+            <span>Tambah Preset</span>
+        </button>
+    </div>
+    <p class="preset-section-subnote mb-2">
+        Racik dan kelola sendiri target suhu udara, kelembaban tanah, serta usia panen untuk jenis tanaman lainnya.
+    </p>
+
+    <div class="preset-catalog-list mb-4" id="customPresetCardsContainer">
+                    <div class="preset-empty-card">
+                <div class="preset-empty-icon">
+                    <i class="bi bi-journal-plus"></i>
+                </div>
+                <div class="preset-empty-title">Belum Ada Preset Kustom</div>
+                <p class="preset-empty-desc">
+                    Tambahkan preset racikan sendiri (misal Kangkung, Bayam, Cabai, atau Melon) sesuai kebutuhan kebun Anda.
+                </p>
+                <button type="button" class="sim-btn sim-btn-outline-green btn-sm px-3" onclick="openPresetModal()">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Buat Preset Kustom Pertama</span>
+                </button>
+            </div>
+            </div>
+
+    <!-- 5. RINGKASAN TARGET TANAMAN YANG SEDANG AKTIF -->
+    <div class="forest-summary-bar mb-3">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+            <div class="fw-bold text-truncate" style="font-size: 0.88rem;" id="presetDetailTitle">
+                Target Selada Hidroponik            </div>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <span class="code-chip-dark" id="summaryOriginChip">Riset Mendalam</span>
+                <span class="code-chip-dark" id="summaryStageChip">Fase Bibit</span>
+            </div>
+        </div>
+        <p class="mb-2" style="font-size: 0.74rem; color: rgba(246, 255, 249, 0.84); line-height: 1.45;"
+            id="presetDetailDesc">
+            Suhu udara ideal 18–28°C dan kelembaban tanah 60–80% dipantau otomatis sesuai fase umur Selada.        </p>
+
+        <div class="threshold-db-grid threshold-db-grid-2">
+            <div class="threshold-db-cell">
+                <small>Target Suhu Udara</small>
+                <strong id="dbCellTemp">18.0–28.0°C</strong>
+            </div>
+            <div class="threshold-db-cell">
+                <small>Kelembaban Tanah</small>
+                <strong id="dbCellMoisture">60–80%</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Catatan Ramah Rumah Tangga -->
+    <div class="preset-research-note">
+        <i class="bi bi-shield-check text-success fs-5 flex-shrink-0 mt-1"></i>
+        <div>
+            <div class="fw-bold mb-1" style="font-size: 0.78rem; color: var(--tp-ink);">
+                Pemantauan Iklim Mikro &amp; Penyiraman Otomatis
+            </div>
+            <p class="mb-0" style="font-size: 0.73rem; color: var(--tp-muted); line-height: 1.5;">
+                Sistem otomatis memantau kestabilan suhu udara sekitar tanaman serta menyiram saat kelembaban media turun di bawah target ideal.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CRUD TAMBAH / EDIT PRESET KUSTOM -->
+<div class="modal fade" id="presetCrudModal" tabindex="-1" aria-labelledby="presetModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content preset-modal-content">
+            <div class="modal-header preset-modal-header">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="preset-modal-icon">
+                        <i class="bi bi-sliders2"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h5 class="modal-title fw-bold text-truncate mb-0" id="presetModalTitle" style="font-size: 0.96rem;">
+                            Tambah Preset Kustom
+                        </h5>
+                        <small class="text-muted d-block" style="font-size: 0.7rem;" id="presetModalSubtitle">
+                            Simpan racikan target tanaman Anda ke Cloud
+                        </small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+
+            <form id="presetCrudForm" onsubmit="submitCustomPresetForm(event)">
+                <div class="modal-body pt-3 pb-2">
+                    <input type="hidden" id="inputPresetEditingKey" value="">
+
+                    <div class="alert alert-danger py-2 px-3 mb-3 d-none" id="presetModalError"
+                        style="font-size: 0.74rem; border-radius: 12px;"></div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-8">
+                            <label for="inputPresetName" class="preset-form-label">Nama Tanaman <span class="text-danger">*</span></label>
+                            <input type="text" id="inputPresetName" class="form-control custom-th-input"
+                                placeholder="Misal: Kangkung / Melon" maxlength="60" required>
+                        </div>
+                        <div class="col-4">
+                            <label for="inputPresetHarvestDays" class="preset-form-label">Panen (Hari)</label>
+                            <input type="number" id="inputPresetHarvestDays" class="form-control custom-th-input"
+                                min="7" max="365" step="1" inputmode="numeric" value="30" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="inputPresetGuide" class="preset-form-label">Catatan / Panduan Singkat (Opsional)</label>
+                        <input type="text" id="inputPresetGuide" class="form-control custom-th-input"
+                            placeholder="Misal: Daun renyah & suhu udara sejuk" maxlength="140">
+                    </div>
+
+                    <div class="preset-form-group-title mb-2">
+                        <i class="bi bi-thermometer-half text-success me-1"></i>Ambang Batas Ideal Tanaman
+                    </div>
+
+                    <div class="custom-threshold-grid mb-3">
+                        <div>
+                            <label for="inputPresetMinTemp" class="preset-form-label">Suhu Udara Min (°C)</label>
+                            <input type="number" id="inputPresetMinTemp" class="form-control custom-th-input"
+                                step="0.5" min="5" max="50" inputmode="decimal" value="18.0" required>
+                        </div>
+                        <div>
+                            <label for="inputPresetMaxTemp" class="preset-form-label">Suhu Udara Maks (°C)</label>
+                            <input type="number" id="inputPresetMaxTemp" class="form-control custom-th-input"
+                                step="0.5" min="5" max="50" inputmode="decimal" value="28.0" required>
+                        </div>
+                        <div>
+                            <label for="inputPresetMinMoisture" class="preset-form-label">Kelembaban Tanah Min (%)</label>
+                            <input type="number" id="inputPresetMinMoisture" class="form-control custom-th-input"
+                                step="1" min="0" max="100" inputmode="numeric" value="60" required>
+                        </div>
+                        <div>
+                            <label for="inputPresetMaxMoisture" class="preset-form-label">Kelembaban Tanah Maks (%)</label>
+                            <input type="number" id="inputPresetMaxMoisture" class="form-control custom-th-input"
+                                step="1" min="0" max="100" inputmode="numeric" value="80" required>
+                        </div>
+                    </div>
+
+                    <label class="preset-apply-switch-box" for="inputPresetApplyNow">
+                        <span class="min-w-0">
+                            <span class="d-block fw-bold" style="font-size: 0.77rem; color: var(--tp-ink);">Terapkan langsung ke kebun</span>
+                            <small class="text-muted d-block" style="font-size: 0.67rem;">Jadikan sebagai preset tanaman aktif saat ini</small>
+                        </span>
+                        <span class="form-check form-switch m-0">
+                            <input class="form-check-input touch-switch" type="checkbox" role="switch" id="inputPresetApplyNow" checked>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="modal-footer preset-modal-footer">
+                    <button type="button" class="sim-btn sim-btn-outline-green flex-grow-1" data-bs-dismiss="modal">
+                        Batal
+                    </button>
+                    <button type="submit" class="sim-btn sim-btn-primary flex-grow-1" id="btnSavePresetSubmit">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>Simpan Preset</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL KONFIRMASI HAPUS PRESET KUSTOM -->
+<div class="modal fade" id="deletePresetModal" tabindex="-1" aria-labelledby="deletePresetModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content preset-modal-content">
+            <div class="modal-body text-center p-4">
+                <div class="delete-preset-icon mx-auto mb-3">
+                    <i class="bi bi-trash3-fill"></i>
+                </div>
+                <h6 class="fw-bold mb-1" id="deletePresetModalTitle">Hapus Preset Kustom?</h6>
+                <p class="text-muted mb-3" style="font-size: 0.75rem; line-height: 1.45;" id="deletePresetModalDesc">
+                    Preset ini akan dihapus dari daftar racikan kustom Anda.
+                </p>
+                <div class="d-flex gap-2">
+                    <button type="button" class="sim-btn sim-btn-outline-green flex-grow-1" data-bs-dismiss="modal">
+                        Batal
+                    </button>
+                    <button type="button" class="sim-btn sim-btn-danger-solid flex-grow-1" id="btnConfirmDeletePreset"
+                        onclick="executeDeletePreset()">
+                        <i class="bi bi-trash3"></i>
+                        <span>Hapus</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+        </div>
+
+        <div id="screen-settings" class="screen-pane d-none">
+            
+<!-- ==========================================================================
+     MENU PENGATURAN (MOBILE-ONLY): PERLINDUNGAN, PENGINGAT KURAS & MODE DEMO
+     ========================================================================== -->
+<header class="pwa-header d-flex align-items-center justify-content-between gap-2">
+    <div class="d-flex align-items-center gap-2 min-w-0">
+        <button type="button" class="btn-back-header flex-shrink-0" onclick="switchScreen('screen-dashboard')"
+            aria-label="Kembali ke Beranda" title="Kembali">
+            <i class="bi bi-chevron-left fw-bold"></i>
+        </button>
+        <div class="min-w-0">
+            <h2 class="brand-title text-truncate">Pengaturan &amp; Perawatan</h2>
+        </div>
+    </div>
+</header>
+
+<div class="app-content-pad pt-3 pb-3">
+    <!-- 1. PERLINDUNGAN OTOMATIS -->
+    <div class="section-heading">
+        <span class="text-truncate"><i class="bi bi-shield-check me-1 text-success"></i>PERLINDUNGAN OTOMATIS</span>
+    </div>
+
+    <div class="list-group control-list-group mb-4">
+        <label class="list-group-item control-row-tap" for="settingAlertPh">
+            <div class="control-item-body">
+                <span class="control-item-icon is-active" id="iconAlertPh">
+                    <i class="bi bi-bell"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="control-item-title">Peringatan Kondisi Kebun</div>
+                    <small class="text-muted d-block text-truncate" style="font-size: 0.72rem;">Beri tahu jika suhu udara, tanah, atau tangki bermasalah</small>
+                </div>
+            </div>
+            <div class="control-item-action form-check form-switch m-0">
+                <input class="form-check-input touch-switch" type="checkbox" role="switch" id="settingAlertPh"
+                    checked                    onchange="toggleActuatorControl('alert_extreme_enabled', this.checked)">
+            </div>
+        </label>
+
+        <label class="list-group-item control-row-tap" for="settingPumpCutoff">
+            <div class="control-item-body">
+                <span class="control-item-icon is-active" id="iconPumpCutoff">
+                    <i class="bi bi-droplet-half"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="control-item-title">Pelindung Pompa Air</div>
+                    <small class="text-muted d-block text-truncate" style="font-size: 0.72rem;">Matikan pompa otomatis saat air tangki habis</small>
+                </div>
+            </div>
+            <div class="control-item-action form-check form-switch m-0">
+                <input class="form-check-input touch-switch" type="checkbox" role="switch" id="settingPumpCutoff"
+                    checked                    onchange="toggleActuatorControl('auto_cutoff_pump', this.checked)">
+            </div>
+        </label>
+
+        <div class="list-group-item">
+            <div class="control-item-body">
+                <span class="control-item-icon is-active">
+                    <i class="bi bi-arrow-repeat"></i>
+                </span>
+                <div class="min-w-0">
+                    <div class="control-item-title">Pembaruan Data</div>
+                </div>
+            </div>
+            <div class="control-item-action">
+                <select id="selectPollInterval"
+                    class="form-select form-select-sm poll-select-pill"
+                    onchange="changePollingInterval(this.value, true)">
+                    <option value="3000" >Tiap 3 dtk</option>
+                    <option value="5000" selected>Tiap 5 dtk</option>
+                    <option value="10000" >Tiap 10 dtk</option>
+                    <option value="30000" >Tiap 30 dtk</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. PENGINGAT KURAS AIR TANDON -->
+    <div class="section-heading">
+        <span class="text-truncate"><i class="bi bi-bucket-fill me-1 text-success"></i>PENGINGAT KURAS AIR TANDON</span>
+        <span class="section-pill-badge tone-pill-success flex-shrink-0" id="flushBadgePill">
+            Air Masih Segar        </span>
+    </div>
+
+    <div class="card chart-card border-0 mb-4" id="cardTankFlush">
+        <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+            <div class="min-w-0">
+                <div class="growth-hst-headline" id="flushHeadlineText">
+                    Pemakaian Hari ke-0                    <span class="text-muted fw-semibold" style="font-size: 0.78rem;">dari 14 hari</span>
+                </div>
+                <div class="growth-date-sub" id="flushDatesSub">
+                    Terakhir kuras: 16 Dec 2026 &bull; Jadwal kuras: <strong>30 Dec 2026</strong>
+                </div>
+            </div>
+            <span class="flush-eta-badge tone-flush-success flex-shrink-0" id="flushCountdownBadge">
+                <i class="bi bi-droplet-half me-1"></i>
+                <span>14 hari lagi</span>
+            </span>
+        </div>
+
+        <!-- Bar Kesegaran Air Tandon -->
+        <div class="flush-freshness-track mb-2" title="Indikator kesegaran air di dalam tandon">
+            <div class="flush-freshness-fill tone-bar-success"
+                id="flushFreshnessBar"
+                style="width: 100%;"></div>
+        </div>
+
+        <p class="growth-stage-note mb-3" id="flushNoteText">
+            <i class="bi bi-info-circle-fill text-success me-1"></i>Air tandon masih segar. Ganti air tandon secara rutin agar akar tanaman tetap sehat dan tumbuh maksimal.        </p>
+
+        <!-- Pilihan Siklus Pengingat Kuras -->
+        <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+            <label for="selectFlushInterval" class="fw-bold mb-0" style="font-size: 0.76rem; color: var(--tp-ink);">
+                Siklus Ganti Air Tandon
+            </label>
+            <select id="selectFlushInterval" class="form-select form-select-sm flush-interval-select"
+                onchange="updateFlushIntervalDays(this.value)">
+                <option value="10" >Tiap 10 Hari</option>
+                <option value="14" selected>Tiap 14 Hari (Ideal)</option>
+                <option value="21" >Tiap 21 Hari</option>
+                <option value="30" >Tiap 30 Hari</option>
+            </select>
+        </div>
+
+        <!-- Tanggal Terakhir Kuras & Tombol 1-Ketuk Sudah Kuras Hari Ini -->
+        <div class="growth-date-actions pt-1 border-0">
+            <div class="growth-date-field">
+                <label for="inputLastFlushDate" class="growth-date-label">Terakhir Kuras Tandon</label>
+                <input type="date" id="inputLastFlushDate"
+                    class="form-control growth-date-input"
+                    value="2026-12-16"
+                    max="2026-12-16"
+                    onchange="updateLastFlushDateInput(this.value)">
+            </div>
+            <button type="button" class="sim-btn sim-btn-primary flex-shrink-0"
+                style="height: 38px; min-height: 38px; border-radius: 11px; padding: 0 0.85rem; font-size: 0.73rem;"
+                onclick="markTankFlushedToday()">
+                <i class="bi bi-check2-circle"></i>
+                <span>Sudah Kuras Hari Ini</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. TIPS PERAWATAN SENSOR YANG RAMAH PENGGUNA -->
+    <div class="section-heading">
+        <span class="text-truncate"><i class="bi bi-stars me-1 text-success"></i>TIPS PERAWATAN ALAT</span>
+    </div>
+
+    <div class="card chart-card border-0 mb-4">
+        <ul class="list-unstyled mb-0" style="font-size: 0.76rem; color: var(--tp-muted); line-height: 1.6;">
+            <li class="mb-2"><i class="bi bi-check2-circle text-success me-1"></i><strong>Sensor Suhu Udara (DHT22):</strong> Letakkan sensor di area teduh sekitar tajuk tanaman dengan sirkulasi udara bebas dan tidak terkena percikan air langsung.</li>
+            <li class="mb-2"><i class="bi bi-check2-circle text-success me-1"></i><strong>Sensor Kelembaban Tanah:</strong> Tancapkan probe kapasitif di area perakaran (hindari bagian elektronik atas terkena siraman langsung).</li>
+            <li><i class="bi bi-check2-circle text-success me-1"></i><strong>Cek Air Tangki:</strong> Pastikan air di tandon selalu terisi cukup agar pompa penyiraman otomatis bekerja optimal.</li>
+        </ul>
+    </div>
+
+    <!-- 4. MODE DEMO / SIMULASI KEBUN -->
+    <div class="section-heading">
+        <span class="text-truncate"><i class="bi bi-play-circle me-1 text-success"></i>COBA SIMULASI KEBUN</span>
+        <span class="section-pill-badge flex-shrink-0" id="simStatusLabel">Mode Demo</span>
+    </div>
+
+    <div class="card chart-card border-0">
+        <p class="mb-3 text-muted" style="font-size: 0.75rem; line-height: 1.5;">
+            Ingin melihat cara aplikasi merespons perubahan kondisi kebun? Pilih salah satu simulasi di bawah ini:
+        </p>
+
+        <div class="sim-actions-grid">
+            <button type="button" onclick="simulateSensorReading('optimal')"
+                class="sim-btn sim-btn-outline-green">
+                <i class="bi bi-check-circle"></i>
+                <span>Kondisi Normal &amp; Subur</span>
+            </button>
+
+            <button type="button" onclick="simulateSensorReading('dry_soil')"
+                class="sim-btn sim-btn-outline-amber">
+                <i class="bi bi-moisture"></i>
+                <span>Tanah Kering (Siram Auto)</span>
+            </button>
+
+            <button type="button" onclick="simulateSensorReading('hot_air')"
+                class="sim-btn sim-btn-outline-amber">
+                <i class="bi bi-thermometer-sun"></i>
+                <span>Suhu Udara Panas</span>
+            </button>
+
+            <button type="button" onclick="simulateSensorReading('empty')"
+                class="sim-btn sim-btn-outline-red">
+                <i class="bi bi-x-octagon"></i>
+                <span>Air Tangki Habis</span>
+            </button>
+
+            <button type="button" onclick="fetchLiveTelemetry(true)"
+                class="sim-btn sim-btn-primary sim-span-full">
+                <i class="bi bi-arrow-clockwise"></i>
+                <span>Segarkan Data Kebun</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+        </div>
+
+        <!-- ==========================================================================
+     PARTIAL: BOTTOM NAVIGATION BAR (KHUSUS MOBILE)
+     ========================================================================== -->
+<nav class="pwa-bottom-nav" aria-label="Navigasi Utama">
+    <div class="bottom-nav-grid">
+        <button type="button" class="bottom-nav-item active" id="nav-beranda" onclick="handleBottomNav('beranda')">
+            <i class="bi bi-house-door-fill"></i>
+            <span>Beranda</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" id="nav-riwayat" onclick="handleBottomNav('riwayat')">
+            <i class="bi bi-clock-history"></i>
+            <span>Riwayat</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" id="nav-kontrol" onclick="handleBottomNav('kontrol')">
+            <i class="bi bi-sliders"></i>
+            <span>Kontrol</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" id="nav-pengaturan" onclick="handleBottomNav('pengaturan')">
+            <i class="bi bi-gear"></i>
+            <span>Pengaturan</span>
+        </button>
+    </div>
+</nav>
+
+    </div>
+
+    <script>
+        window.SMARTGROW_CONFIG = __SMARTGROW_CONFIG_JSON__;
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="./assets/js/smartgrow.js"></script>
+</body>
+
+</html>

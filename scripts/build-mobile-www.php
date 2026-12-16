@@ -231,4 +231,32 @@ HTML;
 
 file_put_contents($outDir . DIRECTORY_SEPARATOR . 'index.html', $indexHtml);
 
+// 4. Ekspor template statis bersih (tanpa secret .env) ke folder web/ untuk build Node.js di Vercel
+$webTemplatesDir = $rootDir . DIRECTORY_SEPARATOR . 'web';
+if (! is_dir($webTemplatesDir)) {
+    mkdir($webTemplatesDir, 0775, true);
+}
+
+$mobileTemplateHtml = str_replace(
+    "window.SMARTGROW_CONFIG = {$mobileConfigJson};",
+    'window.SMARTGROW_CONFIG = __SMARTGROW_CONFIG_JSON__;',
+    $indexHtml
+);
+file_put_contents($webTemplatesDir . DIRECTORY_SEPARATOR . 'mobile.template.html', $mobileTemplateHtml);
+
+$landingVars = [
+    'page_title'  => 'SmartGrow — Sistem Hidroponik Pintar Berbasis Mobile & Cloud',
+    'apk_exists'  => true,
+    'apk_size_mb' => '__APK_SIZE_MB__',
+    'apk_updated' => '__APK_UPDATED__',
+    'apk_url'     => '__APK_URL__',
+    'mobile_url'  => '__MOBILE_URL__',
+    'apk_error'   => null,
+];
+$landingTemplateHtml = renderPartialFile($viewsDir . '/website/landing.php', $landingVars);
+$landingTemplateHtml = str_replace('./assets/', '/assets/', $landingTemplateHtml);
+$landingTemplateHtml = str_replace('&copy; ' . date('Y') . ' ', '&copy; __YEAR__ ', $landingTemplateHtml);
+file_put_contents($webTemplatesDir . DIRECTORY_SEPARATOR . 'landing.template.html', $landingTemplateHtml);
+
 echo "Mobile bundle berhasil dibuat di: {$outDir}\n";
+echo "Template Vercel berhasil diekspor ke: {$webTemplatesDir}\n";
