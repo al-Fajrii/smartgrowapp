@@ -48,7 +48,7 @@ function copyDirectory(string $src, string $dst): void
         return;
     }
     foreach ($items as $item) {
-        if ($item === '.' || $item === '..' || $item === 'logo-apk.png') {
+        if ($item === '.' || $item === '..' || $item === 'logo-apk.png' || $item === 'website.css') {
             continue;
         }
         $srcPath = $src . DIRECTORY_SEPARATOR . $item;
@@ -116,14 +116,12 @@ $defaultVars = [
         'tag'          => 'Selada',
         'name'         => 'Selada Hidroponik',
         'harvest_days' => 32,
-        'guide'        => 'Estimasi panen 30–35 hari • Nutrisi bertahap & kelembaban merata',
-        'desc'         => 'Takaran nutrisi, keasaman pH, dan kelembaban tanah dijaga otomatis sesuai fase umur Selada.',
+        'guide'        => 'Estimasi panen 30–35 hari • Suhu udara sejuk & kelembaban merata',
+        'desc'         => 'Suhu udara ideal 18–28°C dan kelembaban tanah 60–80% dipantau otomatis sesuai fase umur Selada.',
     ],
     'threshold' => [
-        'min_ph'       => '5.50',
-        'max_ph'       => '6.50',
-        'min_tds'      => 350,
-        'max_tds'      => 500,
+        'min_temp'     => '18.0',
+        'max_temp'     => '28.0',
         'min_moisture' => 60,
         'max_moisture' => 80,
     ],
@@ -134,8 +132,6 @@ $defaultVars = [
         'grow_light_auto'          => true,
         'light_on_hour'            => 6,
         'light_off_hour'           => 20,
-        'nutrient_doser_auto'      => true,
-        'ph_adjuster_auto'         => true,
         'alert_extreme_enabled'    => true,
         'auto_cutoff_pump'         => true,
         'poll_interval_ms'         => 5000,
@@ -143,14 +139,10 @@ $defaultVars = [
         'last_tank_flush_at'       => date('Y-m-d'),
     ],
     'alerts'             => [],
-    'ph_formatted'       => '0.00',
-    'ph_status'          => 'Memuat Cloud...',
-    'ph_tone'            => 'secondary',
-    'ph_icon'            => 'bi-hourglass-split',
-    'tds_value'          => 0,
-    'tds_status'         => 'Memuat Cloud...',
-    'tds_tone'           => 'secondary',
-    'tds_icon'           => 'bi-hourglass-split',
+    'temp_formatted'     => '0.0',
+    'temp_status'        => 'Memuat Cloud...',
+    'temp_tone'          => 'secondary',
+    'temp_icon'          => 'bi-hourglass-split',
     'moisture_formatted' => '0',
     'moisture_status'    => 'Memuat Cloud...',
     'moisture_tone'      => 'secondary',
@@ -192,7 +184,7 @@ $indexHtml = <<<HTML
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>SMARTGROW IoT — Mobile App</title>
+    <title>SmartGrow — Mobile App</title>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#188655">
     <meta name="mobile-web-app-capable" content="yes">

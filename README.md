@@ -1,4 +1,4 @@
-# SmartGrow IoT 🌱
+# SmartGrow 🌱
 
 Aplikasi mobile pemantauan dan kontrol otomatis sistem hidroponik pintar berbasis **IoT Cloud**.  
 Dibangun menggunakan **Capacitor Android (APK)** + **CodeIgniter 4 (UI & Hybrid Web)** + **Supabase PostgreSQL Cloud**, serta dilengkapi firmware siap pakai untuk **Prototype Fisik ESP32**.
@@ -21,17 +21,19 @@ flowchart LR
 
 ## Fitur Utama
 
-1. **Pemantauan Real-Time 4 Parameter Air & Tanah**  
-   Memantau keasaman **pH Air**, kepekatan nutrisi **TDS (ppm)**, **Kelembaban Tanah (%)**, dan **Level Air Tandon** (`Safe`, `Low`, `Empty`) secara langsung.
+1. **Pemantauan Real-Time 3 Parameter Utama**  
+   Memantau **Suhu Udara (°C)**, **Kelembaban Tanah (%)**, dan **Level Air Tandon** (`Safe`, `Low`, `Empty`) secara langsung dari aplikasi khusus mobile.
 2. **Grafik & Riwayat Dual-Rentang (24 Jam & 1 Bulan)**  
-   Visualisasi grafik interaktif 3 mode (*pH*, *Nutrisi*, *Kelembaban Tanah %*) untuk tren **24 Jam Terakhir** serta rekapitulasi rata-rata harian **1 Bulan (30 Hari)**.
+   Visualisasi grafik interaktif 2 mode (*Suhu Udara °C*, *Kelembaban Tanah %*) untuk tren **24 Jam Terakhir** serta rekapitulasi rata-rata harian **1 Bulan (30 Hari)**.
 3. **Katalog Preset Riset Mendalam & CRUD Preset Kustom + Fase HST**  
-   Memisahkan rekomendasi preset teruji riset (**Selada**, **Pakcoy**, **Stroberi**) yang terkunci standar ilmiah dari **Preset Kustom Pengguna** (Tambah, Pilih, Edit, Hapus), lengkap dengan target kelembaban tanah, kalender *Hari Setelah Tanam (HST)*, hitung mundur panen, dan kurva TDS 3 fase otomatis (*Bibit → Remaja → Dewasa*).
+   Memisahkan rekomendasi preset teruji riset (**Selada**, **Pakcoy**, **Stroberi**) yang terkunci standar ilmiah dari **Preset Kustom Pengguna** (Tambah, Pilih, Edit, Hapus), lengkap dengan target suhu udara, target kelembaban tanah, kalender *Hari Setelah Tanam (HST)*, dan hitung mundur panen.
 4. **Kontrol Aktuator, Penyiraman Otomatis & Perawatan**
    - **Pompa Penyiraman & Air** dengan mode **AUTO** (menyiram otomatis saat kelembaban tanah turun di bawah batas minimum dengan histeresis aman), sakelar **MANUAL**, serta proteksi **Auto-Cutoff** saat air tandon habis (`Empty`).
    - **Jadwal Fotoperiode Lampu Tanam** otomatis sesuai jam WIB maupun kendali manual.
-   - Mode otomatis **Pompa Dosing Nutrisi AB Mix** dan **Pompa Penstabil pH**.
-   - **Pengingat Kuras Air Tandon** berkala (10/14/21/30 hari) untuk mencegah *nutrient lockout*.
+   - **Pengingat Kuras Air Tandon** berkala (10/14/21/30 hari) agar air tandon tetap segar.
+5. **Website Produk Terpisah & Responsif**
+   - Route `/` menyajikan website informasi produk SmartGrow (keterangan produk, fitur utama, cara menggunakan produk, pratinjau tampilan utama mobile, dan tombol download APK di `/download/apk`).
+   - Route `/mobile` menyajikan pratinjau langsung aplikasi mobile-only.
 
 ---
 
@@ -124,21 +126,18 @@ Template kode mikrokontroler tersedia pada [`firmware/esp32_smartgrow/esp32_smar
 
 | Komponen Perangkat Keras | Pin ESP32 | Catatan Rangkaian Fisik |
 |--------------------------|-----------|-------------------------|
+| Sensor Suhu Udara (DHT22 / DHT11) | `GPIO 4` | Data digital (pasang resistor pull-up 10kΩ bila menggunakan sensor mentah) |
 | Sensor Kelembaban Tanah Kapasitif (v1.2 / v2.0) | `GPIO 32` | Wajib jalur **ADC1** (aman Wi-Fi & tahan korosi) |
-| Sensor pH Analog (PH-4502C / Gravity pH) | `GPIO 34` | Wajib jalur **ADC1** (aman saat Wi-Fi aktif) |
-| Sensor Nutrisi Analog (Gravity TDS v1.0) | `GPIO 35` | Wajib jalur **ADC1** |
 | Float Switch Atas (*Water Low*) | `GPIO 18` | Hubungkan ke `GND` (menggunakan `INPUT_PULLUP` internal) |
 | Float Switch Dasar (*Water Empty*) | `GPIO 19` | Hubungkan ke `GND` (memicu *auto-cutoff* pompa saat habis) |
 | Relay Ch 1 — Pompa Penyiraman & Sirkulasi Air | `GPIO 26` | Mode AUTO (histeresis kelembaban tanah) & sakelar MANUAL |
 | Relay Ch 2 — Lampu Tanam (*Grow Light*) | `GPIO 27` | Mendukung jadwal jam WIB (NTP) & sakelar manual APK |
-| Relay Ch 3 — Pompa Peristaltik Nutrisi AB Mix | `GPIO 14` | Menyuntik bertahap otomatis bila `TDS < min_tds` |
-| Relay Ch 4 — Pompa Peristaltik Penstabil pH | `GPIO 13` | Menyuntik bertahap otomatis bila pH di luar rentang ideal |
 
 ### Langkah Upload ke ESP32
 1. Buka Arduino IDE, pastikan board **ESP32 by Espressif Systems** sudah terpasang.
-2. Install library **`ArduinoJson`** (v7.x oleh Benoit Blanchon) melalui *Library Manager*.
+2. Install library **`ArduinoJson`** (v7.x oleh Benoit Blanchon) dan **`DHT sensor library`** (oleh Adafruit) melalui *Library Manager*.
 3. Salin file [`firmware/esp32_smartgrow/secrets.example.h`](firmware/esp32_smartgrow/secrets.example.h) menjadi `firmware/esp32_smartgrow/secrets.h`, lalu isi SSID Wi-Fi, URL/Key Supabase, dan `DEVICE_TOKEN` (file `secrets.h` otomatis di-ignore oleh Git).
-4. Sesuaikan konstanta kalibrasi `PH7_VOLTAGE`, `PH_VOLT_PER_UNIT`, `TDS_CALIBRATION_FACTOR`, `SOIL_ADC_AIR_DRY`, `SOIL_ADC_WATER_WET`, dan tipe modul relay `RELAY_ACTIVE_LOW` sesuai komponen fisik yang dirakit, lalu unggah ke ESP32.
+4. Sesuaikan konstanta kalibrasi `SOIL_ADC_AIR_DRY`, `SOIL_ADC_WATER_WET`, tipe sensor `DHT_TYPE`, dan tipe modul relay `RELAY_ACTIVE_LOW` sesuai komponen fisik yang dirakit, lalu unggah ke ESP32.
 
 ---
 

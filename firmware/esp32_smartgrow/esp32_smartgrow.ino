@@ -2,12 +2,14 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
+#include <DHT.h>
 #include <time.h>
 
 // ============================================================================
 // SMARTGROW IoT — Firmware Prototype Fisik ESP32 <-> Mobile APK (Supabase)
 // Library wajib di Arduino IDE / PlatformIO:
 //   - ArduinoJson (by Benoit Blanchon, v7.x)
+//   - DHT sensor library (by Adafruit) + Adafruit Unified Sensor
 // ============================================================================
 
 #if __has_include("secrets.h")
@@ -35,21 +37,20 @@
 
 // ============================================================================
 // KONFIGURASI PIN SENSOR & AKTUATOR FISIK ESP32
-// Catatan: Gunakan pin ADC1 (GPIO 32-39) untuk sensor analog agar tidak bentrok
-// dengan modul Wi-Fi ESP32 (ADC2 tidak aktif saat Wi-Fi menyala).
+// Sensor Aktif: Suhu Udara (DHT22), Kelembaban Tanah Kapasitif, Float Switch Air
+// Aktuator Aktif: Pompa Penyiraman & Lampu Tanam (Grow Light)
 // ============================================================================
+constexpr int PIN_DHT_SENSOR      = 4;  // Sensor Suhu Udara DHT22 (atau ganti DHT11 di bawah)
+#define       DHT_TYPE            DHT22
+
 constexpr int PIN_SOIL_MOISTURE   = 32; // Modul Capacitive Soil Moisture v1.2 (0-100%) -> ADC1
-constexpr int PIN_PH_SENSOR       = 34; // Modul pH Analog (PH-4502C / Gravity pH) -> ADC1
-constexpr int PIN_TDS_SENSOR      = 35; // Modul Gravity Analog TDS Meter -> ADC1
 constexpr int PIN_FLOAT_LOW       = 18; // Float Switch Atas (Air Menipis) -> GND (INPUT_PULLUP)
 constexpr int PIN_FLOAT_EMPTY     = 19; // Float Switch Dasar (Air Habis)  -> GND (INPUT_PULLUP)
 
 constexpr int PIN_RELAY_PUMP      = 26; // Ch 1: Pompa Penyiraman & Sirkulasi Air
 constexpr int PIN_RELAY_LIGHT     = 27; // Ch 2: Lampu Tanam (Grow Light)
-constexpr int PIN_RELAY_DOSER_TDS = 14; // Ch 3: Pompa Peristaltik Nutrisi AB Mix
-constexpr int PIN_RELAY_DOSER_PH  = 13; // Ch 4: Pompa Peristaltik Penstabil pH
 
-// Modul Relay Optocoupler 4-Channel fisik umumnya Active-LOW (LOW = Nyala, HIGH = Mati).
+// Modul Relay Optocoupler fisik umumnya Active-LOW (LOW = Nyala, HIGH = Mati).
 // Ubah ke false jika menggunakan modul SSR / MOSFET Active-HIGH.
 constexpr bool RELAY_ACTIVE_LOW = true;
 constexpr int  RELAY_ON         = RELAY_ACTIVE_LOW ? LOW : HIGH;
@@ -58,16 +59,7 @@ constexpr int  RELAY_OFF        = RELAY_ACTIVE_LOW ? HIGH : LOW;
 // ============================================================================
 // PARAMETER KALIBRASI SENSOR FISIK & INTERVAL SINKRONISASI
 // ============================================================================
-constexpr float ADC_REF_VOLTAGE         = 3.30f;
-constexpr float ADC_MAX_COUNTS          = 4095.0f;
 constexpr int   ADC_SAMPLE_COUNT        = 15;
-
-// Kalibrasi pH: sesuaikan tegangan saat probe dicelup ke larutan buffer pH 7.00 & pH 4.01
-constexpr float PH7_VOLTAGE             = 2.50f;  // Tegangan output modul pada pH 7.0
-constexpr float PH_VOLT_PER_UNIT        = -0.18f; // Perubahan tegangan per kenaikan 1 unit pH
-
-// Kalibrasi TDS: menggunakan suhu referensi ruang standar 25°C
-constexpr float TDS_CALIBRATION_FACTOR  = 1.00f;
 
 // Kalibrasi Capacitive Soil Moisture v1.2 (ADC 12-bit: nilai kering di udara > nilai basah di air)
 constexpr int   SOIL_ADC_AIR_DRY        = 3100;   // Nilai ADC saat probe kering di udara
@@ -76,8 +68,8 @@ constexpr int   SOIL_ADC_WATER_WET      = 1350;   // Nilai ADC saat probe dicelu
 // Interval operasional sistem fisik (ms)
 constexpr unsigned long DEFAULT_SYNC_MS = 5000;   // Sinkronisasi sakelar & preset APK default
 constexpr unsigned long TELEMETRY_MS    = 15000;  // Pengiriman rutin data sensor ke Supabase
-constexpr unsigned long DOSING_PULSE_MS = 1500;   // Durasi suntikan pompa peristaltik (1.5 detik)
-constexpr unsigned long DOSING_WAIT_MS  = 180000; // Jeda aduk tandon 3 menit antar suntikan otomatis
+
+DHT dht(PIN_DHT_SENSOR, DHT_TYPE);
 
 struct SmartGrowState {
   bool          pumpOn            = true;
@@ -86,16 +78,12 @@ struct SmartGrowState {
   bool          growLightAuto     = true;
   int           lightOnHour       = 6;
   int           lightOffHour      = 20;
-  bool          nutrientDoserAuto = true;
-  bool          phAdjusterAuto    = true;
   bool          autoCutoffPump    = true;
   unsigned long pollIntervalMs    = DEFAULT_SYNC_MS;
 
   String        activePreset      = "selada";
-  float         minPh             = 5.50f;
-  float         maxPh             = 6.50f;
-  int           minTds            = 500;
-  int           maxTds            = 800;
+  float         minTemp           = 18.0f;
+  float         maxTemp           = 28.0f;
   float         minMoisture       = 60.0f;
   float         maxMoisture       = 80.0f;
 } state;
@@ -104,13 +92,11 @@ bool autoIrrigationActive = false;
 
 unsigned long lastSyncMs      = 0;
 unsigned long lastTelemetryMs = 0;
-unsigned long lastTdsDoseMs   = 0;
-unsigned long lastPhDoseMs    = 0;
 
-float  prevPh       = -99.0f;
-int    prevTds      = -999;
-float  prevMoisture = -99.0f;
-String prevWl       = "";
+float  lastValidTemp = 25.0f;
+float  prevTemp      = -99.0f;
+float  prevMoisture  = -99.0f;
+String prevWl        = "";
 
 // ============================================================================
 // FILTER MEDIAN ADC & PEMBACAAN SENSOR FISIK
@@ -133,24 +119,13 @@ int readMedianAdc(int pin) {
   return samples[ADC_SAMPLE_COUNT / 2];
 }
 
-float readFilteredVoltage(int pin) {
-  return (readMedianAdc(pin) / ADC_MAX_COUNTS) * ADC_REF_VOLTAGE;
-}
-
-float readPhSensor() {
-  float voltage = readFilteredVoltage(PIN_PH_SENSOR);
-  float ph      = 7.00f + ((voltage - PH7_VOLTAGE) / PH_VOLT_PER_UNIT);
-  if (ph < 0.0f)  ph = 0.0f;
-  if (ph > 14.0f) ph = 14.0f;
-  return roundf(ph * 100.0f) / 100.0f;
-}
-
-int readTdsSensor() {
-  float v      = readFilteredVoltage(PIN_TDS_SENSOR);
-  float tdsRaw = (133.42f * v * v * v - 255.86f * v * v + 857.39f * v) * 0.5f * TDS_CALIBRATION_FACTOR;
-  if (tdsRaw < 0.0f)    tdsRaw = 0.0f;
-  if (tdsRaw > 5000.0f) tdsRaw = 5000.0f;
-  return (int)roundf(tdsRaw);
+float readAirTemperatureC() {
+  float t = dht.readTemperature();
+  if (isnan(t) || t < -10.0f || t > 60.0f) {
+    return lastValidTemp;
+  }
+  lastValidTemp = roundf(t * 10.0f) / 10.0f;
+  return lastValidTemp;
 }
 
 float readSoilMoisturePct() {
@@ -216,23 +191,21 @@ void syncFromMobileApk() {
   // 1. Ambil status kontrol aktuator, mode siram otomatis, & jadwal lampu dari APK
   String ctrlUrl = String(SUPABASE_URL) + "/rest/v1/device_controls?device_id=eq." + DEVICE_ID
                  + "&select=pump_on,pump_auto,grow_light_on,grow_light_auto,light_on_hour,light_off_hour,"
-                 + "nutrient_doser_auto,ph_adjuster_auto,auto_cutoff_pump,poll_interval_ms&limit=1";
+                 + "auto_cutoff_pump,poll_interval_ms&limit=1";
   if (http.begin(client, ctrlUrl)) {
     addSupabaseHeaders(http, false);
     if (http.GET() == 200) {
       JsonDocument doc;
       if (!deserializeJson(doc, http.getString()) && doc.is<JsonArray>() && doc.size() > 0) {
-        JsonObject c            = doc[0];
-        state.pumpOn            = c["pump_on"] | true;
-        state.pumpAuto          = c["pump_auto"].isNull() ? true : (bool)c["pump_auto"];
-        state.growLightOn       = c["grow_light_on"] | false;
-        state.growLightAuto     = c["grow_light_auto"] | true;
-        state.lightOnHour       = c["light_on_hour"] | 6;
-        state.lightOffHour      = c["light_off_hour"] | 20;
-        state.nutrientDoserAuto = c["nutrient_doser_auto"] | true;
-        state.phAdjusterAuto    = c["ph_adjuster_auto"] | true;
-        state.autoCutoffPump    = c["auto_cutoff_pump"] | true;
-        unsigned long dbPoll    = c["poll_interval_ms"] | DEFAULT_SYNC_MS;
+        JsonObject c         = doc[0];
+        state.pumpOn         = c["pump_on"] | true;
+        state.pumpAuto       = c["pump_auto"].isNull() ? true : (bool)c["pump_auto"];
+        state.growLightOn    = c["grow_light_on"] | false;
+        state.growLightAuto  = c["grow_light_auto"] | true;
+        state.lightOnHour    = c["light_on_hour"] | 6;
+        state.lightOffHour   = c["light_off_hour"] | 20;
+        state.autoCutoffPump = c["auto_cutoff_pump"] | true;
+        unsigned long dbPoll = c["poll_interval_ms"] | DEFAULT_SYNC_MS;
         if (dbPoll >= 3000 && dbPoll <= 30000) {
           state.pollIntervalMs = dbPoll;
         }
@@ -241,9 +214,9 @@ void syncFromMobileApk() {
     http.end();
   }
 
-  // 2. Ambil target ambang batas tanaman (pH, TDS, Kelembaban Tanah) dari APK
+  // 2. Ambil target ambang batas tanaman (Suhu Udara & Kelembaban Tanah) dari APK
   String thUrl = String(SUPABASE_URL) + "/rest/v1/device_thresholds?device_id=eq." + DEVICE_ID
-               + "&select=preset_key,active_preset_slug,min_ph,max_ph,min_tds,max_tds,min_moisture,max_moisture&limit=1";
+               + "&select=preset_key,active_preset_slug,min_temp,max_temp,min_moisture,max_moisture&limit=1";
   if (http.begin(client, thUrl)) {
     addSupabaseHeaders(http, false);
     if (http.GET() == 200) {
@@ -252,10 +225,8 @@ void syncFromMobileApk() {
         JsonObject t       = doc[0];
         const char* slug   = t["active_preset_slug"] | t["preset_key"] | "selada";
         state.activePreset = String(slug);
-        state.minPh        = t["min_ph"] | 5.50f;
-        state.maxPh        = t["max_ph"] | 6.50f;
-        state.minTds       = t["min_tds"] | 500;
-        state.maxTds       = t["max_tds"] | 800;
+        state.minTemp      = t["min_temp"] | 18.0f;
+        state.maxTemp      = t["max_temp"] | 28.0f;
         state.minMoisture  = t["min_moisture"] | 60.0f;
         state.maxMoisture  = t["max_moisture"] | 80.0f;
       }
@@ -263,14 +234,14 @@ void syncFromMobileApk() {
     http.end();
   }
 
-  Serial.printf("[SYNC APK] Preset=%s (pH %.1f-%.1f | %d-%d ppm | Tanah %.0f-%.0f%%) | ModePompa=%s | Lampu=%s\n",
-                state.activePreset.c_str(), state.minPh, state.maxPh, state.minTds, state.maxTds,
+  Serial.printf("[SYNC APK] Preset=%s (Suhu %.1f-%.1fC | Tanah %.0f-%.0f%%) | ModePompa=%s | Lampu=%s\n",
+                state.activePreset.c_str(), state.minTemp, state.maxTemp,
                 state.minMoisture, state.maxMoisture,
                 state.pumpAuto ? "AUTO" : (state.pumpOn ? "MANUAL-ON" : "MANUAL-OFF"),
                 resolveEffectiveLightState() ? "ON" : "OFF");
 }
 
-void sendTelemetryToApk(float ph, int tds, float soilMoisture, const String& waterLevel) {
+void sendTelemetryToApk(float airTempC, float soilMoisture, const String& waterLevel) {
   if (WiFi.status() != WL_CONNECTED) return;
 
   WiFiClientSecure client;
@@ -284,9 +255,9 @@ void sendTelemetryToApk(float ph, int tds, float soilMoisture, const String& wat
 
     JsonDocument body;
     body["device_id"]     = DEVICE_ID;
-    body["ph_value"]      = serialized(String(ph, 2));
-    body["tds_value"]     = tds;
-    body["temperature"]   = 25.0; // Nilai kompatibilitas kolom DB (sensor suhu air tidak digunakan)
+    body["ph_value"]      = 6.50; // Kompatibilitas skema DB (sensor pH tidak digunakan)
+    body["tds_value"]     = 600;  // Kompatibilitas skema DB (sensor TDS tidak digunakan)
+    body["temperature"]   = serialized(String(airTempC, 1));
     body["soil_moisture"] = serialized(String(soilMoisture, 1));
     body["water_level"]   = waterLevel;
 
@@ -294,24 +265,16 @@ void sendTelemetryToApk(float ph, int tds, float soilMoisture, const String& wat
     serializeJson(body, payload);
     int httpCode = http.POST(payload);
 
-    Serial.printf("[TELEMETRI] pH=%.2f | TDS=%d ppm | Tanah=%.0f%% | Air=%s -> HTTP %d\n",
-                  ph, tds, soilMoisture, waterLevel.c_str(), httpCode);
+    Serial.printf("[TELEMETRI] SuhuUdara=%.1fC | Tanah=%.0f%% | Air=%s -> HTTP %d\n",
+                  airTempC, soilMoisture, waterLevel.c_str(), httpCode);
     http.end();
   }
 }
 
 // ============================================================================
-// KONTROL RELAY, PENYIRAMAN OTOMATIS & POMPA DOSING
+// KONTROL RELAY POMPA PENYIRAMAN OTOMATIS & LAMPU TANAM
 // ============================================================================
-void pulseDosingPump(int relayPin, const char* pumpLabel) {
-  Serial.printf(">>> [DOSING OTOMATIS] Mengaktifkan %s selama %.1f detik\n",
-                pumpLabel, DOSING_PULSE_MS / 1000.0f);
-  digitalWrite(relayPin, RELAY_ON);
-  delay(DOSING_PULSE_MS);
-  digitalWrite(relayPin, RELAY_OFF);
-}
-
-void runHardwareControl(float ph, int tds, float soilMoisture, const String& waterLevel) {
+void runHardwareControl(float soilMoisture, const String& waterLevel) {
   bool allowPump = false;
 
   // Histeresis penyiraman otomatis berdasarkan sensor kelembaban tanah ketika mode AUTO aktif
@@ -337,24 +300,6 @@ void runHardwareControl(float ph, int tds, float soilMoisture, const String& wat
 
   digitalWrite(PIN_RELAY_PUMP,  allowPump ? RELAY_ON : RELAY_OFF);
   digitalWrite(PIN_RELAY_LIGHT, lightShouldOn ? RELAY_ON : RELAY_OFF);
-
-  if (!allowPump || waterLevel == "Empty") return;
-
-  unsigned long now = millis();
-
-  if (state.nutrientDoserAuto && tds < state.minTds) {
-    if (lastTdsDoseMs == 0 || (now - lastTdsDoseMs >= DOSING_WAIT_MS)) {
-      pulseDosingPump(PIN_RELAY_DOSER_TDS, "Pompa Nutrisi AB Mix");
-      lastTdsDoseMs = now;
-    }
-  }
-
-  if (state.phAdjusterAuto && (ph > state.maxPh || ph < state.minPh)) {
-    if (lastPhDoseMs == 0 || (now - lastPhDoseMs >= DOSING_WAIT_MS)) {
-      pulseDosingPump(PIN_RELAY_DOSER_PH, "Pompa Penstabil pH");
-      lastPhDoseMs = now;
-    }
-  }
 }
 
 // ============================================================================
@@ -365,18 +310,16 @@ void setup() {
   analogReadResolution(12);
   analogSetAttenuation(ADC_11db);
 
+  dht.begin();
+
   pinMode(PIN_FLOAT_LOW, INPUT_PULLUP);
   pinMode(PIN_FLOAT_EMPTY, INPUT_PULLUP);
 
   pinMode(PIN_RELAY_PUMP, OUTPUT);
   pinMode(PIN_RELAY_LIGHT, OUTPUT);
-  pinMode(PIN_RELAY_DOSER_TDS, OUTPUT);
-  pinMode(PIN_RELAY_DOSER_PH, OUTPUT);
 
   digitalWrite(PIN_RELAY_PUMP, RELAY_OFF);
   digitalWrite(PIN_RELAY_LIGHT, RELAY_OFF);
-  digitalWrite(PIN_RELAY_DOSER_TDS, RELAY_OFF);
-  digitalWrite(PIN_RELAY_DOSER_PH, RELAY_OFF);
 
   Serial.println("====================================================");
   Serial.println("  SMARTGROW IoT — NODE PROTOTYPE FISIK ESP32");
@@ -405,30 +348,27 @@ void loop() {
 
   unsigned long now = millis();
 
-  float  ph       = readPhSensor();
-  int    tds      = readTdsSensor();
+  float  airTempC = readAirTemperatureC();
   float  moisture = readSoilMoisturePct();
   String wl       = readWaterLevel();
 
-  bool significantChange = (fabs(ph - prevPh) >= 0.15f)
-                        || (abs(tds - prevTds) >= 35)
+  bool significantChange = (fabs(airTempC - prevTemp) >= 0.5f)
                         || (fabs(moisture - prevMoisture) >= 3.0f)
                         || (wl != prevWl);
 
   if (now - lastSyncMs >= state.pollIntervalMs) {
     lastSyncMs = now;
     syncFromMobileApk();
-    runHardwareControl(ph, tds, moisture, wl);
+    runHardwareControl(moisture, wl);
   }
 
   if ((significantChange && (now - lastTelemetryMs >= 4000)) || (now - lastTelemetryMs >= TELEMETRY_MS)) {
     lastTelemetryMs = now;
-    prevPh          = ph;
-    prevTds         = tds;
+    prevTemp        = airTempC;
     prevMoisture    = moisture;
     prevWl          = wl;
-    sendTelemetryToApk(ph, tds, moisture, wl);
-    runHardwareControl(ph, tds, moisture, wl);
+    sendTelemetryToApk(airTempC, moisture, wl);
+    runHardwareControl(moisture, wl);
   }
 
   delay(500);

@@ -3,7 +3,13 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-$routes->get('/', 'Home::index');
+// Website Produk SmartGrow IoT (Landing Page Responsif & Download APK)
+$routes->get('/', 'Website::index');
+$routes->get('download/apk', 'Website::downloadApk');
+
+// Aplikasi Khusus Mobile (Preview Web Mobile / Hybrid)
+$routes->get('mobile', 'Home::index');
+$routes->get('app', 'Home::index');
 
 // Endpoint Telemetri (GET untuk Web/Mobile Polling, POST untuk kiriman sensor ESP32 / Simulator)
 $routes->get('api/telemetry', 'Home::telemetry');

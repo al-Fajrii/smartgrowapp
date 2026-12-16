@@ -15,7 +15,7 @@ class Home extends BaseController
      *
      * @param array<string, array<string, mixed>> $presets
      */
-    private function detectActivePresetKey(?string $savedKey, array $presets, float $minPh, float $maxPh, int $minTds, int $maxTds): string
+    private function detectActivePresetKey(?string $savedKey, array $presets, float $minTemp, float $maxTemp, float $minMoisture, float $maxMoisture): string
     {
         if ($savedKey !== null && isset($presets[$savedKey])) {
             return $savedKey;
@@ -23,10 +23,10 @@ class Home extends BaseController
 
         foreach ($presets as $key => $preset) {
             if (
-                abs($minPh - (float) $preset['min_ph']) < 0.05 &&
-                abs($maxPh - (float) $preset['max_ph']) < 0.05 &&
-                $minTds === (int) $preset['min_tds'] &&
-                $maxTds === (int) $preset['max_tds']
+                abs($minTemp - (float) $preset['min_temp']) < 0.2 &&
+                abs($maxTemp - (float) $preset['max_temp']) < 0.2 &&
+                abs($minMoisture - (float) ($preset['min_moisture'] ?? 60.0)) < 1.0 &&
+                abs($maxMoisture - (float) ($preset['max_moisture'] ?? 80.0)) < 1.0
             ) {
                 return $key;
             }
@@ -181,7 +181,7 @@ class Home extends BaseController
             $saved_slug = $rawSlug !== null ? strtolower(trim((string) $rawSlug)) : null;
         }
 
-        $active_preset_key = $this->detectActivePresetKey($saved_slug, $presets, $min_ph, $max_ph, $min_tds, $max_tds);
+        $active_preset_key = $this->detectActivePresetKey($saved_slug, $presets, $min_temp, $max_temp, $min_moisture, $max_moisture);
         $active_preset     = $presets[$active_preset_key] ?? reset($presets);
 
         // Evaluasi Hari Setelah Tanam (HST), Fase Pertumbuhan, & Target Nutrisi Bertahap
@@ -256,46 +256,27 @@ class Home extends BaseController
 
         $alerts = [];
 
-        // Evaluasi status pH Level
-        if (! $has_data || $ph_value <= 0) {
-            $ph_status = 'Menunggu Data';
-            $ph_tone   = 'secondary';
-            $ph_icon   = 'bi-hourglass-split';
-        } elseif ($ph_value < $min_ph) {
-            $ph_status = 'Terlalu Asam';
-            $ph_tone   = 'danger';
-            $ph_icon   = 'bi-exclamation-triangle-fill';
-            $alerts[]  = 'Air terlalu asam (pH ' . number_format($ph_value, 2) . ')';
-        } elseif ($ph_value > $max_ph) {
-            $ph_status = 'Terlalu Basa';
-            $ph_tone   = 'danger';
-            $ph_icon   = 'bi-exclamation-triangle-fill';
-            $alerts[]  = 'Air terlalu basa (pH ' . number_format($ph_value, 2) . ')';
+        // Evaluasi status Suhu Udara (°C)
+        if (! $has_data) {
+            $temp_status = 'Menunggu Data';
+            $temp_tone   = 'secondary';
+            $temp_icon   = 'bi-hourglass-split';
+        } elseif ($temperature < $min_temp) {
+            $isVeryCold  = ($temperature < ($min_temp - 4.0));
+            $temp_status = $isVeryCold ? 'Sangat Dingin!' : 'Terlalu Dingin';
+            $temp_tone   = $isVeryCold ? 'danger' : 'warning';
+            $temp_icon   = 'bi-thermometer-snow';
+            $alerts[]    = 'Suhu udara terlalu dingin (' . number_format($temperature, 1) . '°C)';
+        } elseif ($temperature > $max_temp) {
+            $isVeryHot   = ($temperature > ($max_temp + 3.0));
+            $temp_status = $isVeryHot ? 'Sangat Panas!' : 'Terlalu Panas';
+            $temp_tone   = $isVeryHot ? 'danger' : 'warning';
+            $temp_icon   = 'bi-thermometer-sun';
+            $alerts[]    = 'Suhu udara terlalu panas (' . number_format($temperature, 1) . '°C)';
         } else {
-            $ph_status = 'Ideal';
-            $ph_tone   = 'success';
-            $ph_icon   = 'bi-check-circle-fill';
-        }
-
-        // Evaluasi status TDS Nutrisi
-        if (! $has_data || $tds_value <= 0) {
-            $tds_status = 'Menunggu Data';
-            $tds_tone   = 'secondary';
-            $tds_icon   = 'bi-hourglass-split';
-        } elseif ($tds_value < $min_tds) {
-            $tds_status = 'Kurang Nutrisi';
-            $tds_tone   = 'warning';
-            $tds_icon   = 'bi-arrow-down-circle-fill';
-            $alerts[]   = 'Takaran nutrisi kurang (' . $tds_value . ' ppm)';
-        } elseif ($tds_value > $max_tds) {
-            $tds_status = 'Terlalu Pekat';
-            $tds_tone   = 'danger';
-            $tds_icon   = 'bi-exclamation-circle-fill';
-            $alerts[]   = 'Air nutrisi terlalu pekat (' . $tds_value . ' ppm)';
-        } else {
-            $tds_status = 'Ideal';
-            $tds_tone   = 'success';
-            $tds_icon   = 'bi-check-circle-fill';
+            $temp_status = 'Suhu Ideal';
+            $temp_tone   = 'success';
+            $temp_icon   = 'bi-check-circle-fill';
         }
 
         // Evaluasi status Kelembaban Tanah (0–100%)
@@ -392,15 +373,11 @@ class Home extends BaseController
                 'updated_at'               => $controlsObj->updated_at,
             ],
             'alerts'            => $alerts,
-            'ph_value'          => $ph_value,
-            'ph_formatted'      => $has_data ? number_format($ph_value, 2, '.', '') : '0.00',
-            'ph_status'         => $ph_status,
-            'ph_tone'           => $ph_tone,
-            'ph_icon'           => $ph_icon,
-            'tds_value'         => $tds_value,
-            'tds_status'         => $tds_status,
-            'tds_tone'           => $tds_tone,
-            'tds_icon'           => $tds_icon,
+            'temperature'       => $temperature,
+            'temp_formatted'    => $has_data ? number_format($temperature, 1, '.', '') : '0.0',
+            'temp_status'       => $temp_status,
+            'temp_tone'         => $temp_tone,
+            'temp_icon'         => $temp_icon,
             'soil_moisture'      => $soil_moisture,
             'moisture_formatted' => $has_data ? number_format($soil_moisture, 0, '.', '') : '0',
             'moisture_status'    => $moisture_status,
@@ -450,23 +427,26 @@ class Home extends BaseController
         $defaultDevice = (string) env('SMARTGROW_DEVICE_ID', 'SG-LITE-001');
         $deviceId      = trim((string) ($payload['device_id'] ?? $defaultDevice));
 
-        $ph       = isset($payload['ph_value']) ? (float) $payload['ph_value'] : null;
-        $tds      = isset($payload['tds_value']) ? (int) $payload['tds_value'] : null;
-        $temp     = isset($payload['temperature']) ? (float) $payload['temperature'] : 25.0;
-        $moisture = isset($payload['soil_moisture']) ? (float) $payload['soil_moisture'] : 68.0;
+        $ph       = isset($payload['ph_value']) ? (float) $payload['ph_value'] : 6.5;
+        $tds      = isset($payload['tds_value']) ? (int) $payload['tds_value'] : 600;
+        $temp     = isset($payload['temperature']) ? (float) $payload['temperature'] : null;
+        $moisture = isset($payload['soil_moisture']) ? (float) $payload['soil_moisture'] : null;
         $wl       = trim((string) ($payload['water_level'] ?? 'Safe'));
 
-        if ($ph === null || $tds === null) {
+        if ($temp === null && $moisture === null) {
             return $this->response->setStatusCode(400)->setJSON([
                 'success' => false,
-                'message' => 'Parameter ph_value dan tds_value wajib dikirim.',
+                'message' => 'Parameter temperature atau soil_moisture wajib dikirim.',
             ]);
         }
 
-        if ($ph < 0 || $ph > 14 || $tds < 0 || $tds > 5000 || $temp < -10 || $temp > 60 || $moisture < 0 || $moisture > 100) {
+        $temp     = $temp ?? 25.0;
+        $moisture = $moisture ?? 68.0;
+
+        if ($temp < -10 || $temp > 60 || $moisture < 0 || $moisture > 100) {
             return $this->response->setStatusCode(422)->setJSON([
                 'success' => false,
-                'message' => 'Nilai sensor berada di luar rentang fisik yang diizinkan.',
+                'message' => 'Nilai sensor suhu udara atau kelembaban tanah berada di luar rentang fisik.',
             ]);
         }
 

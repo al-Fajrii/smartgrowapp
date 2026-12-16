@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title><?= esc($page_title ?? 'SMARTGROW IoT — Pemantauan Hidroponik Pintar') ?></title>
+    <title><?= esc($page_title ?? 'SmartGrow — Pemantauan Hidroponik Pintar') ?></title>
     <link rel="manifest" href="<?= base_url('manifest.json') ?>">
 
     <!-- PWA & Mobile App Meta Tags -->
@@ -71,16 +71,12 @@
             'tank_flush'        => $tank_flush ?? null,
             'threshold'         => $threshold ?? null,
             'controls'          => $controls ?? null,
-            'alerts'            => $alerts ?? [],
-            'ph_value'          => $ph_value ?? 0,
-            'ph_formatted'      => $ph_formatted ?? '0.00',
-            'ph_status'         => $ph_status ?? 'Menunggu Data',
-            'ph_tone'           => $ph_tone ?? 'secondary',
-            'ph_icon'           => $ph_icon ?? 'bi-hourglass-split',
-            'tds_value'         => $tds_value ?? 0,
-            'tds_status'         => $tds_status ?? 'Menunggu Data',
-            'tds_tone'           => $tds_tone ?? 'secondary',
-            'tds_icon'           => $tds_icon ?? 'bi-hourglass-split',
+            'alerts'             => $alerts ?? [],
+            'temperature'        => $temperature ?? 0,
+            'temp_formatted'     => $temp_formatted ?? '0.0',
+            'temp_status'        => $temp_status ?? 'Menunggu Data',
+            'temp_tone'          => $temp_tone ?? 'secondary',
+            'temp_icon'          => $temp_icon ?? 'bi-hourglass-split',
             'soil_moisture'      => $soil_moisture ?? 0,
             'moisture_formatted' => $moisture_formatted ?? '0',
             'moisture_status'    => $moisture_status ?? 'Menunggu Data',

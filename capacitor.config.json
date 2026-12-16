@@ -1,6 +1,6 @@
 {
   "appId": "id.smartgrow.iot",
-  "appName": "SmartGrow IoT",
+  "appName": "SmartGrow",
   "webDir": "mobile/www",
   "server": {
     "androidScheme": "https"
