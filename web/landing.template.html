@@ -5,483 +5,740 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmartGrow — Sistem Hidroponik Pintar Berbasis Mobile &amp; Cloud</title>
-    <meta name="description" content="SmartGrow adalah sistem pemantauan dan otomasi hidroponik pintar berbasis ESP32, Cloud Supabase, dan aplikasi Android APK khusus mobile untuk memantau suhu udara, kelembaban tanah, serta level air tandon secara real-time.">
+    <meta name="description" content="SmartGrow menghubungkan sensor suhu udara, kelembaban media tanam, dan pelampung tandon ESP32 langsung ke aplikasi Android Anda tanpa server lokal.">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#188655" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#08120e" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111613" media="(prefers-color-scheme: dark)">
     <link rel="icon" type="image/png" href="/assets/icons/icon-192x192.png">
 
-    <!-- Google Fonts: Inter -->
+    <!-- Tipografi Berkarakter: Plus Jakarta Sans + JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Bootstrap 5.3 & Bootstrap Icons -->
+    <!-- Bootstrap Grid & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
-    <!-- CSS Khusus Website Produk -->
+    <!-- Design System Editorial SmartGrow -->
     <link href="/assets/css/website.css" rel="stylesheet">
+
+    <!-- Terapkan preferensi tema sebelum render untuk mencegah flicker -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('smartgrow_web_theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
 
 <body>
-    <!-- NAVBAR RESPONSIF -->
-    <nav class="navbar navbar-expand-lg sticky-top sg-navbar">
+    <a href="#konten-utama" class="skip-link">Lewati ke konten utama</a>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg sticky-top sg-navbar" aria-label="Navigasi utama">
         <div class="container">
             <a class="sg-brand" href="#beranda">
                 <span class="sg-brand-logo">
                     <img src="/assets/icons/icon-192x192.png" alt="Logo SmartGrow">
                 </span>
                 <span>
-                    <span class="sg-brand-name">Smart<span class="text-success">Grow</span></span>
-                    <span class="sg-brand-sub">Hidroponik Pintar Berbasis Mobile</span>
+                    <span class="sg-brand-name">Smart<span class="sg-brand-accent">Grow</span></span>
+                    <span class="sg-brand-sub">Aplikasi Hidroponik Android</span>
                 </span>
             </a>
 
-            <button class="navbar-toggler sg-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
-                data-bs-target="#sgNavbarMenu" aria-controls="sgNavbarMenu" aria-expanded="false"
-                aria-label="Buka navigasi">
-                <span class="navbar-toggler-icon"></span>
-            </button>
+            <div class="d-flex align-items-center gap-2 d-lg-none">
+                <button type="button" class="sg-icon-btn" id="themeToggleMobile" onclick="toggleSiteTheme()"
+                    aria-label="Ganti mode terang atau gelap" title="Ganti tema">
+                    <i class="bi bi-circle-half"></i>
+                </button>
+                <button class="navbar-toggler sg-toggler shadow-none" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#sgNavbarMenu" aria-controls="sgNavbarMenu" aria-expanded="false"
+                    aria-label="Buka menu navigasi">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
+            </div>
 
             <div class="collapse navbar-collapse" id="sgNavbarMenu">
                 <ul class="navbar-nav ms-auto me-lg-3 align-items-lg-center gap-1">
-                    <li class="nav-item"><a class="nav-link sg-nav-link" href="#tentang">Tentang Produk</a></li>
-                    <li class="nav-item"><a class="nav-link sg-nav-link" href="#fitur">Fitur Utama</a></li>
-                    <li class="nav-item"><a class="nav-link sg-nav-link" href="#cara-pakai">Cara Menggunakan</a></li>
-                    <li class="nav-item"><a class="nav-link sg-nav-link" href="#download-apk">Unduh APK</a></li>
+                    <li class="nav-item"><a class="nav-link sg-nav-link" href="#fitur">Fitur</a></li>
+                    <li class="nav-item"><a class="nav-link sg-nav-link" href="#spesifikasi">Perangkat</a></li>
+                    <li class="nav-item"><a class="nav-link sg-nav-link" href="#cara-pakai">Cara Pakai</a></li>
+                    <li class="nav-item"><a class="nav-link sg-nav-link" href="#unduh">Unduh APK</a></li>
                 </ul>
-                <a href="__APK_URL__" class="btn-sg-primary btn-sg-nav">
-                    <i class="bi bi-android2"></i>
-                    <span>Download APK</span>
-                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="sg-icon-btn d-none d-lg-inline-flex" id="themeToggleDesktop"
+                        onclick="toggleSiteTheme()" aria-label="Ganti mode terang atau gelap" title="Ganti tema">
+                        <i class="bi bi-circle-half"></i>
+                    </button>
+                    <a href="__APK_URL__" class="btn-sg-primary btn-sg-nav" onclick="handleApkDownloadClick()">
+                        <i class="bi bi-android2"></i>
+                        <span>Unduh APK</span>
+                    </a>
+                </div>
             </div>
         </div>
     </nav>
 
-    <!-- HERO SECTION: KETERANGAN SINGKAT + DOWNLOAD APK + TAMPILAN UTAMA MOBILE -->
-    <section id="beranda" class="sg-hero">
-        <div class="container">
-            
-            <div class="row align-items-center g-5">
-                <div class="col-lg-6">
-                    <span class="sg-eyebrow">
-                        <i class="bi bi-cpu-fill"></i>
-                        <span>IoT Hidroponik &bull; Aplikasi Khusus Mobile Android</span>
-                    </span>
+    <main id="konten-utama">
+        <!-- HERO: EDITORIAL SPLIT + INTERACTIVE PHONE PREVIEW -->
+        <section id="beranda" class="sg-hero">
+            <div class="container">
+                
+                <div class="row align-items-center g-5">
+                    <div class="col-lg-6">
+                        <div class="sg-tag-line">
+                            <span>ANDROID APK</span>
+                            <span>&bull;</span>
+                            <span>ESP32 + SUPABASE CLOUD</span>
+                        </div>
 
-                    <h1 class="sg-hero-title">
-                        Pantau Kebun Hidroponik <span>Lebih Mudah</span> Langsung dari Ponsel Anda
-                    </h1>
+                        <h1 class="sg-hero-title">
+                            Kebun hidroponik tetap terpantau, bahkan saat Anda jauh dari rumah.
+                        </h1>
 
-                    <p class="sg-hero-lead">
-                        <strong>SmartGrow</strong> menggabungkan sensor lingkungan fisik berbasis <strong>ESP32</strong>,
-                        sinkronisasi <strong>Cloud Supabase</strong>, dan aplikasi <strong>Android APK</strong> yang dirancang khusus
-                        untuk kenyamanan mobile. Pantau <strong>suhu udara</strong>, <strong>kelembaban tanah</strong>,
-                        dan <strong>level air tandon</strong> secara real-time di mana saja.
-                    </p>
+                        <p class="sg-hero-lead">
+                            SmartGrow membaca <strong>suhu udara</strong>, <strong>kelembaban media tanam</strong>, dan
+                            <strong>level air tandon</strong> langsung ke ponsel Android Anda. Pompa menyiram otomatis saat media
+                            kering, lampu menyala sesuai jam WIB, dan pompa langsung berhenti jika air tandon habis.
+                        </p>
 
-                    <div class="d-flex flex-wrap align-items-center gap-3 sg-hero-actions">
-                        <a href="__APK_URL__" class="btn-sg-primary">
-                            <i class="bi bi-download fs-5"></i>
-                            <span>Download APK Mobile (__APK_SIZE_MB__ MB)</span>
-                        </a>
-                        <a href="__MOBILE_URL__" class="btn-sg-outline">
-                            <i class="bi bi-phone"></i>
-                            <span>Lihat Demo Tampilan Mobile</span>
-                        </a>
+                        <div class="d-flex flex-wrap align-items-center gap-2 sg-hero-actions">
+                            <a href="__APK_URL__" class="btn-sg-primary" id="heroDownloadBtn" onclick="handleApkDownloadClick()">
+                                <i class="bi bi-download"></i>
+                                <span>Unduh APK Android (__APK_SIZE_MB__ MB)</span>
+                            </a>
+                            <a href="__MOBILE_URL__" class="btn-sg-secondary">
+                                <i class="bi bi-phone"></i>
+                                <span>Buka Demo Web Mobile</span>
+                            </a>
+                        </div>
+
+                        <div class="sg-download-footnote">
+                            <span>Android 8.0+</span>
+                            <span>&bull;</span>
+                            <span>Update __APK_UPDATED__</span>
+                            <span>&bull;</span>
+                            <span>Tanpa XAMPP / Server Lokal</span>
+                        </div>
+
+                        <!-- Edge Case UX: Catatan otomatis jika dibuka dari iPhone/iOS -->
+                        <div class="sg-platform-notice d-none" id="iosNoticeBox" role="status">
+                            <i class="bi bi-info-circle-fill me-1"></i>
+                            Anda membuka dari perangkat <strong>iOS/iPhone</strong>. File <code>.apk</code> hanya berjalan di Android—gunakan
+                            <a href="__MOBILE_URL__">Demo Web Mobile</a> untuk langsung memantau kebun di Safari.
+                        </div>
                     </div>
-                </div>
 
-                <!-- TAMPILAN UTAMA APLIKASI MOBILE (PHONE MOCKUP) -->
-                <div class="col-lg-6">
-                    <div class="phone-stage">
-                        <div class="phone-frame" aria-label="Pratinjau Tampilan Utama Aplikasi Mobile SmartGrow">
-                            <div class="phone-notch"></div>
-                            <div class="phone-screen">
-                                <!-- Mock Header -->
-                                <div class="mock-header">
-                                    <div class="mock-brand">
-                                        <span class="mock-brand-icon">
-                                            <img src="/assets/icons/icon-192x192.png" alt="SmartGrow">
-                                        </span>
-                                        <div>
-                                            <div class="fw-bold mock-brand-title">Smart<span class="text-success">Grow</span></div>
-                                            <div class="mock-brand-sub">Pemantauan Kebun Hidroponik</div>
-                                        </div>
-                                    </div>
-                                    <span class="mock-online">
-                                        <span class="mock-online-dot"></span>
-                                        Terhubung
-                                    </span>
-                                </div>
+                    <!-- INTERACTIVE PHONE PREVIEW -->
+                    <div class="col-lg-6">
+                        <div class="preview-wrap">
+                            <div class="preview-switcher" role="tablist" aria-label="Pilih simulasi tampilan aplikasi">
+                                <button type="button" class="preview-tab active" role="tab" aria-selected="true"
+                                    id="tabPreviewNormal" onclick="setPhonePreview('normal')">
+                                    Kondisi Normal
+                                </button>
+                                <button type="button" class="preview-tab" role="tab" aria-selected="false"
+                                    id="tabPreviewAlert" onclick="setPhonePreview('alert')">
+                                    Suhu Panas (33.5°C)
+                                </button>
+                                <button type="button" class="preview-tab" role="tab" aria-selected="false"
+                                    id="tabPreviewControl" onclick="setPhonePreview('control')">
+                                    Menu Kontrol
+                                </button>
+                            </div>
 
-                                <!-- Mock Body -->
-                                <div class="mock-body">
-                                    <div class="mock-hero-card">
-                                        <div class="d-flex justify-content-between align-items-start gap-2">
-                                            <div>
-                                                <div class="mock-hero-eyebrow">PROFIL PERAWATAN TANAMAN</div>
-                                                <div class="mock-hero-title">Selada Hidroponik</div>
-                                            </div>
-                                            <span style="background:#fff;color:#112f23;font-size:0.54rem;font-weight:800;padding:3px 7px;border-radius:999px;">
-                                                <i class="bi bi-sliders me-1"></i>Pilih
+                            <div class="phone-device" aria-label="Pratinjau interaktif tampilan utama aplikasi mobile SmartGrow">
+                                <div class="phone-speaker"></div>
+                                <div class="phone-viewport">
+                                    <!-- Topbar -->
+                                    <div class="mock-topbar">
+                                        <div class="mock-brand">
+                                            <span class="mock-brand-icon">
+                                                <img src="/assets/icons/icon-192x192.png" alt="SmartGrow">
                                             </span>
-                                        </div>
-                                        <div class="mock-chips">
-                                            <span class="mock-chip"><i class="bi bi-check-circle-fill me-1"></i>Semua Kondisi Aman</span>
-                                            <span class="mock-chip mock-chip-neutral"><i class="bi bi-lightning-charge-fill me-1"></i>Siram Auto</span>
-                                        </div>
-                                        <div class="mock-growth-box">
-                                            <div class="d-flex justify-content-between align-items-center" style="font-size: 0.56rem;">
-                                                <span>Hari ke-15 dari 32 &bull; <strong style="color:#9ef0c0;">Fase Remaja</strong></span>
-                                                <span style="color:#d6ffea;font-weight:700;">Panen ±17 hr</span>
+                                            <div>
+                                                <div class="mock-brand-title">Smart<span style="color:#1e6b43;">Grow</span></div>
+                                                <div class="mock-brand-sub" id="mockHeaderSub">Pemantauan Kebun Hidroponik</div>
                                             </div>
-                                            <div class="mock-growth-bar"><span></span></div>
                                         </div>
+                                        <span class="mock-pill-live"><i></i>Terhubung</span>
                                     </div>
 
-                                    <div class="mock-sec-label">
-                                        <i class="bi bi-thermometer-half text-success me-1"></i>KONDISI KEBUN SAAT INI
-                                    </div>
-
-                                    <div class="mock-grid">
-                                        <!-- Kartu Suhu Udara -->
-                                        <div class="mock-sensor-card">
-                                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <i class="bi bi-thermometer-half text-success" style="font-size: 0.82rem;"></i>
-                                                <span style="font-size:0.52rem;color:#607168;font-weight:700;">18–28°C</span>
-                                            </div>
-                                            <div class="mock-sensor-label">SUHU UDARA</div>
-                                            <div class="mock-sensor-val">24.5<small style="font-size:0.65rem;color:#607168;">°C</small></div>
-                                            <span class="mock-sensor-pill"><i class="bi bi-check-circle-fill"></i>Suhu Ideal</span>
+                                    <!-- Screen: Beranda (Normal / Alert) -->
+                                    <div class="mock-body" id="mockPaneHome">
+                                        <div class="mock-alert-strip d-none" id="mockAlertBanner">
+                                            <i class="bi bi-exclamation-triangle-fill"></i>
+                                            <span>Suhu udara terlalu panas (33.5°C) &bull; Air tandon menipis</span>
                                         </div>
 
-                                        <!-- Kartu Kelembaban Tanah -->
-                                        <div class="mock-sensor-card">
-                                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <i class="bi bi-moisture text-success" style="font-size: 0.82rem;"></i>
-                                                <span style="font-size:0.52rem;color:#607168;font-weight:700;">60–80%</span>
+                                        <div class="mock-plant-card">
+                                            <div class="mock-plant-eyebrow">PROFIL TANAMAN AKTIF</div>
+                                            <div class="mock-plant-name">Selada Hidroponik</div>
+                                            <div class="mock-progress-row">
+                                                <span>Hari ke-15 / 32 &bull; Fase Remaja</span>
+                                                <strong style="color:#96cfa9;">Panen ±17 hr</strong>
                                             </div>
-                                            <div class="mock-sensor-label">KELEMBABAN TANAH</div>
-                                            <div class="mock-sensor-val">72<small style="font-size:0.65rem;color:#607168;">%</small></div>
-                                            <span class="mock-sensor-pill"><i class="bi bi-check-circle-fill"></i>Lembab Ideal</span>
+                                            <div class="mock-progress-track">
+                                                <div class="mock-progress-fill"></div>
+                                            </div>
                                         </div>
 
-                                        <!-- Kartu Isi Tangki Air -->
-                                        <div class="mock-sensor-card mock-sensor-wide">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span style="width:30px;height:30px;border-radius:9px;background:#e5f7ec;color:#188655;display:inline-flex;align-items:center;justify-content:center;">
-                                                    <i class="bi bi-droplet-half"></i>
-                                                </span>
-                                                <div>
-                                                    <div class="mock-sensor-label">ISI TANGKI AIR</div>
-                                                    <div class="mock-sensor-val" style="font-size:0.9rem;">Penuh</div>
+                                        <div class="mock-sensor-grid">
+                                            <div class="mock-sensor-box" id="mockCardTemp">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <i class="bi bi-thermometer-half" style="color:#1e6b43;"></i>
+                                                    <span class="font-mono-sg" style="font-size:0.52rem;color:#5f6d65;">18–28°C</span>
                                                 </div>
+                                                <div class="mock-sensor-k">SUHU UDARA</div>
+                                                <div class="mock-sensor-v" id="mockValTemp">24.5°C</div>
+                                                <span class="mock-status-tag" id="mockTagTemp">Suhu Ideal</span>
                                             </div>
-                                            <span class="mock-sensor-pill mt-0"><i class="bi bi-droplet-fill"></i>Aman</span>
+
+                                            <div class="mock-sensor-box" id="mockCardMoist">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <i class="bi bi-moisture" style="color:#1e6b43;"></i>
+                                                    <span class="font-mono-sg" style="font-size:0.52rem;color:#5f6d65;">60–80%</span>
+                                                </div>
+                                                <div class="mock-sensor-k">KELEMBABAN TANAH</div>
+                                                <div class="mock-sensor-v" id="mockValMoist">72%</div>
+                                                <span class="mock-status-tag" id="mockTagMoist">Lembab Ideal</span>
+                                            </div>
+
+                                            <div class="mock-sensor-box is-wide" id="mockCardWater">
+                                                <div>
+                                                    <div class="mock-sensor-k">ISI TANGKI AIR</div>
+                                                    <div class="mock-sensor-v" id="mockValWater" style="font-size:0.9rem;">Penuh</div>
+                                                </div>
+                                                <span class="mock-status-tag mt-0" id="mockTagWater">Aman</span>
+                                            </div>
+                                        </div>
+
+                                        <div style="background:#fff;border:1px solid #e1e7e3;border-radius:12px;padding:8px 10px;">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span style="font-size:0.56rem;font-weight:800;color:#171f1a;">TREN SUHU UDARA (24 JAM)</span>
+                                                <span class="font-mono-sg" style="font-size:0.54rem;color:#1e6b43;" id="mockChartLabel">24.5°C</span>
+                                            </div>
+                                            <svg viewBox="0 0 260 40" width="100%" height="38" fill="none" aria-hidden="true">
+                                                <path id="mockChartPath" d="M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 260 15" stroke="#1e6b43" stroke-width="2.2" stroke-linecap="round"/>
+                                            </svg>
                                         </div>
                                     </div>
 
-                                    <!-- Mini Grafik Suhu -->
-                                    <div class="mock-mini-chart">
-                                        <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <span class="mock-chart-title">GRAFIK SUHU UDARA (24 JAM)</span>
-                                            <span style="font-size:0.54rem;font-weight:700;color:#188655;">Live Sync</span>
+                                    <!-- Screen: Kontrol -->
+                                    <div class="mock-body d-none" id="mockPaneControl">
+                                        <div style="font-size:0.58rem;font-weight:800;color:#5f6d65;margin-bottom:6px;">PERALATAN KEBUN</div>
+                                        <div class="mock-control-row">
+                                            <div>
+                                                <div style="font-size:0.74rem;font-weight:800;color:#171f1a;">Pompa Penyiraman</div>
+                                                <div style="font-size:0.58rem;color:#1e6b43;font-weight:600;">Siaga Otomatis (Aktif &lt; 60%)</div>
+                                            </div>
+                                            <span class="mock-auto-pill">AUTO</span>
                                         </div>
-                                        <svg class="mock-chart-svg" viewBox="0 0 260 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                            <path d="M0 32 C 28 28, 45 20, 75 22 C 105 24, 128 14, 160 16 C 192 18, 220 12, 260 15 L 260 44 L 0 44 Z" fill="rgba(24,134,85,0.14)"/>
-                                            <path d="M0 32 C 28 28, 45 20, 75 22 C 105 24, 128 14, 160 16 C 192 18, 220 12, 260 15" stroke="#188655" stroke-width="2.4" stroke-linecap="round"/>
-                                            <circle cx="75" cy="22" r="2.8" fill="#188655"/>
-                                            <circle cx="160" cy="16" r="2.8" fill="#188655"/>
-                                            <circle cx="256" cy="15" r="3.2" fill="#0e6240"/>
-                                        </svg>
-                                    </div>
-                                </div>
 
-                                <!-- Mock Bottom Nav -->
-                                <div class="mock-bottom-nav">
-                                    <div class="mock-nav-btn active"><i class="bi bi-house-door-fill"></i><span>Beranda</span></div>
-                                    <div class="mock-nav-btn"><i class="bi bi-clock-history"></i><span>Riwayat</span></div>
-                                    <div class="mock-nav-btn"><i class="bi bi-sliders"></i><span>Kontrol</span></div>
-                                    <div class="mock-nav-btn"><i class="bi bi-gear"></i><span>Pengaturan</span></div>
+                                        <div class="mock-control-row">
+                                            <div>
+                                                <div style="font-size:0.74rem;font-weight:800;color:#171f1a;">Lampu Tanam</div>
+                                                <div style="font-size:0.58rem;color:#5f6d65;font-weight:600;">Terjadwal 06:00–20:00 WIB</div>
+                                            </div>
+                                            <span class="mock-auto-pill">AUTO</span>
+                                        </div>
+
+                                        <div style="font-size:0.58rem;font-weight:800;color:#5f6d65;margin:10px 0 6px;">PRESET TANAMAN</div>
+                                        <div class="mock-control-row" style="background:#163022;border-color:#1e6b43;color:#fff;">
+                                            <div>
+                                                <div style="font-size:0.74rem;font-weight:800;">Selada Hidroponik</div>
+                                                <div class="font-mono-sg" style="font-size:0.56rem;color:#96cfa9;">18–28°C &bull; Tanah 60–80%</div>
+                                            </div>
+                                            <span style="font-size:0.56rem;font-weight:700;background:#1e6b43;padding:3px 7px;border-radius:999px;">Dipakai</span>
+                                        </div>
+                                        <div class="mock-control-row">
+                                            <div>
+                                                <div style="font-size:0.74rem;font-weight:800;color:#171f1a;">Pakcoy Hidroponik</div>
+                                                <div class="font-mono-sg" style="font-size:0.56rem;color:#5f6d65;">18–28°C &bull; Tanah 60–78%</div>
+                                            </div>
+                                            <span style="font-size:0.56rem;font-weight:700;color:#5f6d65;">Pilih</span>
+                                        </div>
+                                        <div class="mock-control-row">
+                                            <div>
+                                                <div style="font-size:0.74rem;font-weight:800;color:#171f1a;">Stroberi Hidroponik</div>
+                                                <div class="font-mono-sg" style="font-size:0.56rem;color:#5f6d65;">16–25°C &bull; Tanah 55–75%</div>
+                                            </div>
+                                            <span style="font-size:0.56rem;font-weight:700;color:#5f6d65;">Pilih</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Bottom Nav -->
+                                    <div class="mock-bottom-bar">
+                                        <button type="button" class="mock-tab-btn active" id="mockNavHome" onclick="setPhonePreview('normal')">
+                                            <i class="bi bi-house-door-fill"></i><span>Beranda</span>
+                                        </button>
+                                        <button type="button" class="mock-tab-btn" id="mockNavAlert" onclick="setPhonePreview('alert')">
+                                            <i class="bi bi-exclamation-circle"></i><span>Peringatan</span>
+                                        </button>
+                                        <button type="button" class="mock-tab-btn" id="mockNavCtrl" onclick="setPhonePreview('control')">
+                                            <i class="bi bi-sliders"></i><span>Kontrol</span>
+                                        </button>
+                                        <button type="button" class="mock-tab-btn" onclick="setPhonePreview('normal')">
+                                            <i class="bi bi-gear"></i><span>Pengaturan</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- KETERANGAN PRODUK -->
-    <section id="tentang" class="sg-section sg-section-alt">
-        <div class="container">
-            <div class="row align-items-center g-4">
-                <div class="col-lg-6">
-                    <div class="sg-section-kicker">Keterangan Produk</div>
-                    <h2 class="sg-section-title">Solusi Hidroponik Modern yang Dirancang Khusus untuk Kenyamanan Mobile</h2>
-                    <p class="sg-section-desc mb-3">
-                        <strong>SmartGrow</strong> adalah ekosistem perangkat keras dan aplikasi mobile pintar untuk membantu pekebun rumah tangga maupun pegiat urban farming menjaga lingkungan tumbuh tanaman hidroponik secara otomatis, presisi, dan mudah dipahami.
+        <!-- FITUR UTAMA (BENTO GRID ASIMETRIS) -->
+        <section id="fitur" class="sg-section sg-section-surface">
+            <div class="container">
+                <div class="mb-4">
+                    <div class="sg-section-label">Fitur Utama</div>
+                    <h2 class="sg-section-heading">Apa yang dikerjakan SmartGrow setiap hari</h2>
+                    <p class="sg-section-sub">
+                        Fokus pada tiga sensor paling menentukan di kebun hidroponik rumahan—tanpa menu rumit atau istilah laboratorium.
                     </p>
-                    <p class="sg-section-desc mb-0">
-                        Aplikasi mobile Android-nya berjalan <strong>mandiri langsung ke Supabase Cloud</strong> tanpa perlu menyalakan komputer atau server lokal. Cukup hubungkan perangkat <strong>ESP32</strong> ke Wi-Fi, dan seluruh data suhu udara, kelembaban media tanam, serta kondisi tandon air langsung tersinkronisasi ke genggaman Anda.
-                    </p>
-
-                    <div class="sg-stat-strip">
-                        <div class="sg-stat-box">
-                            <strong>3 Sensor</strong>
-                            <span>Suhu, Tanah &amp; Air</span>
-                        </div>
-                        <div class="sg-stat-box">
-                            <strong>24 Jam</strong>
-                            <span>Pantauan Real-Time</span>
-                        </div>
-                        <div class="sg-stat-box">
-                            <strong>100%</strong>
-                            <span>Mandiri Cloud APK</span>
-                        </div>
-                    </div>
                 </div>
 
-                <div class="col-lg-6">
-                    <div class="sg-about-card">
-                        <h3 class="h5 fw-bold mb-3" style="color: var(--sg-forest);">
-                            <i class="bi bi-diagram-3-fill text-success me-2"></i>Arsitektur &amp; Komponen Sistem
-                        </h3>
-                        <ul class="list-unstyled d-flex flex-column gap-3 mb-0">
-                            <li class="d-flex align-items-start gap-3">
-                                <span class="sg-feature-icon mb-0 flex-shrink-0" style="width:42px;height:42px;font-size:1.1rem;">
-                                    <i class="bi bi-motherboard"></i>
-                                </span>
-                                <div>
-                                    <div class="fw-bold" style="font-size:0.94rem;">Node Perangkat Fisik ESP32</div>
-                                    <div class="text-muted" style="font-size:0.84rem;">Membaca sensor <strong>Suhu Udara (DHT22)</strong>, <strong>Kelembaban Tanah Kapasitif</strong>, dan <strong>Float Switch Level Air</strong>, sekaligus menggerakkan relay pompa penyiraman &amp; lampu tanam.</div>
+                <div class="row g-3">
+                    <!-- Bento Besar 1 (7 col) -->
+                    <div class="col-lg-7">
+                        <div class="bento-card">
+                            <div>
+                                <div class="bento-eyebrow"><i class="bi bi-thermometer-half"></i>PEMANTAUAN IKLIM MIKRO</div>
+                                <h3 class="bento-title">Suhu udara &amp; kelembaban media dibaca real-time</h3>
+                                <p class="bento-desc">
+                                    Begitu suhu sekitar tajuk melewati batas ideal tanaman (misalnya di atas 28°C untuk selada) atau media tanam mulai mengering, kartu indikator langsung berubah warna dan mengirim peringatan di beranda aplikasi.
+                                </p>
+                            </div>
+                            <div class="range-demo-box">
+                                <div class="range-bar-row">
+                                    <div class="d-flex justify-content-between font-mono-sg" style="font-size:0.74rem;">
+                                        <span>Suhu Udara Ideal</span>
+                                        <strong>18.0°C – 28.0°C</strong>
+                                    </div>
+                                    <div class="range-bar-track">
+                                        <span class="range-bar-zone" style="left:28%;width:42%;"></span>
+                                    </div>
                                 </div>
-                            </li>
-                            <li class="d-flex align-items-start gap-3">
-                                <span class="sg-feature-icon mb-0 flex-shrink-0" style="width:42px;height:42px;font-size:1.1rem;">
-                                    <i class="bi bi-cloud-check"></i>
-                                </span>
-                                <div>
-                                    <div class="fw-bold" style="font-size:0.94rem;">Supabase PostgreSQL Cloud</div>
-                                    <div class="text-muted" style="font-size:0.84rem;">Menyimpan log sensor 24 jam, ringkasan historis bulanan (30 hari), preset tanaman, dan status kontrol aktuator dengan keamanan Row Level Security (RLS) &amp; SHA-256 token.</div>
+                                <div class="range-bar-row">
+                                    <div class="d-flex justify-content-between font-mono-sg" style="font-size:0.74rem;">
+                                        <span>Kelembaban Media Ideal</span>
+                                        <strong>60% – 80%</strong>
+                                    </div>
+                                    <div class="range-bar-track">
+                                        <span class="range-bar-zone" style="left:60%;width:22%;"></span>
+                                    </div>
                                 </div>
-                            </li>
-                            <li class="d-flex align-items-start gap-3">
-                                <span class="sg-feature-icon mb-0 flex-shrink-0" style="width:42px;height:42px;font-size:1.1rem;">
-                                    <i class="bi bi-phone-fill"></i>
-                                </span>
-                                <div>
-                                    <div class="fw-bold" style="font-size:0.94rem;">Aplikasi Khusus Mobile Android (APK)</div>
-                                    <div class="text-muted" style="font-size:0.84rem;">Antarmuka UI/UX yang dirancang 100% khusus untuk layar sentuh ponsel dengan navigasi bawah yang ringkas, cepat, dan ramah pengguna.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bento Besar 2 (5 col, Moss Highlight) -->
+                    <div class="col-lg-5">
+                        <div class="bento-card bento-card-moss">
+                            <div>
+                                <div class="bento-eyebrow"><i class="bi bi-shield-fill-check"></i>PROTEKSI PERANGKAT</div>
+                                <h3 class="bento-title">Pompa otomatis menyiram &amp; anti terbakar</h3>
+                                <p class="bento-desc">
+                                    Pada mode <strong>AUTO</strong>, pompa menyala saat kelembaban turun di bawah batas minimum dan berhenti di batas maksimum (histeresis). Jika pelampung tandon mendeteksi air <strong>Habis (Empty)</strong>, pompa langsung diputus otomatis.
+                                </p>
+                            </div>
+                            <div class="mt-4 pt-3" style="border-top:1px solid rgba(255,255,255,0.14);font-family:var(--font-mono);font-size:0.75rem;color:#96cfa9;">
+                                Air = Empty &rarr; Relay Pompa OFF (Auto-Cutoff)
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Baris Bawah: 3 Kolom -->
+                    <div class="col-md-4">
+                        <div class="bento-card">
+                            <div>
+                                <div class="bento-eyebrow"><i class="bi bi-graph-up"></i>RIWAYAT 24H / 30D</div>
+                                <h3 class="bento-title">Grafik 24 jam &amp; rekap 1 bulan</h3>
+                                <p class="bento-desc">
+                                    Bandingkan fluktuasi suhu udara (°C) dan kelembaban tanah (%) per jam selama 24 jam terakhir atau lihat rata-rata hariannya hingga 30 hari.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="bento-card">
+                            <div>
+                                <div class="bento-eyebrow"><i class="bi bi-calendar2-check"></i>PRESET &amp; HST</div>
+                                <h3 class="bento-title">Preset riset, preset kustom &amp; hitung panen</h3>
+                                <p class="bento-desc">
+                                    Pilih profil siap pakai atau buat racikan batas suhu &amp; kelembaban sendiri. Kalender Hari Setelah Tanam (HST) otomatis menghitung estimasi tanggal panen.
+                                </p>
+                            </div>
+                            <div class="preset-chips-row">
+                                <span class="preset-chip">Selada • 32 hr</span>
+                                <span class="preset-chip">Pakcoy • 28 hr</span>
+                                <span class="preset-chip">Stroberi • 65 hr</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="bento-card">
+                            <div>
+                                <div class="bento-eyebrow"><i class="bi bi-brightness-high"></i>JADWAL &amp; PERAWATAN</div>
+                                <h3 class="bento-title">Timer lampu WIB &amp; pengingat kuras tandon</h3>
+                                <p class="bento-desc">
+                                    Atur jam nyala dan istirahat gelap lampu tanam sesuai waktu WIB, ditambah pengingat ganti air tandon berkala (10, 14, 21, atau 30 hari).
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KETERANGAN PRODUK & SPESIFIKASI PERANGKAT -->
+        <section id="spesifikasi" class="sg-section">
+            <div class="container">
+                <div class="row align-items-start g-4">
+                    <div class="col-lg-5">
+                        <div class="sg-section-label">Tentang Produk</div>
+                        <h2 class="sg-section-heading">Bekerja mandiri langsung ke Cloud, tanpa komputer menyala</h2>
+                        <p class="bento-desc mb-3">
+                            Berbeda dengan sistem pemantauan lokal yang mewajibkan laptop atau XAMPP terus aktif, perangkat <strong>ESP32</strong> SmartGrow mengirim data sensor langsung ke <strong>Supabase PostgreSQL Cloud</strong> lewat Wi-Fi.
+                        </p>
+                        <p class="bento-desc mb-0">
+                            Aplikasi <strong>Android APK</strong> di ponsel Anda membaca dan mengirim perintah kontrol ke Cloud yang sama dengan proteksi token SHA-256 dan Row Level Security (RLS), sehingga kebun tetap bisa dicek dari kantor atau luar kota.
+                        </p>
+                    </div>
+
+                    <div class="col-lg-7">
+                        <div class="spec-table-card">
+                            <div class="spec-row">
+                                <span class="spec-key">Mikrokontroler</span>
+                                <span class="spec-val font-mono-sg">ESP32 (Wi-Fi + NTP WIB)</span>
+                            </div>
+                            <div class="spec-row">
+                                <span class="spec-key">Sensor Suhu Udara</span>
+                                <span class="spec-val font-mono-sg">DHT22 / DHT11 (GPIO 4)</span>
+                            </div>
+                            <div class="spec-row">
+                                <span class="spec-key">Sensor Kelembaban Media</span>
+                                <span class="spec-val font-mono-sg">Capacitive Soil v1.2 (GPIO 32 / ADC1)</span>
+                            </div>
+                            <div class="spec-row">
+                                <span class="spec-key">Sensor Level Air Tandon</span>
+                                <span class="spec-val font-mono-sg">Dual Float Switch Low &amp; Empty (GPIO 18, 19)</span>
+                            </div>
+                            <div class="spec-row">
+                                <span class="spec-key">Kontrol Aktuator</span>
+                                <span class="spec-val font-mono-sg">Relay 2-Ch: Pompa (GPIO 26) &amp; Lampu (GPIO 27)</span>
+                            </div>
+                            <div class="spec-row">
+                                <span class="spec-key">Aplikasi Mobile</span>
+                                <span class="spec-val font-mono-sg">Android APK (Capacitor) &bull; Direct Cloud Sync</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CARA MENGGUNAKAN PRODUK -->
+        <section id="cara-pakai" class="sg-section sg-section-surface">
+            <div class="container">
+                <div class="sg-section-label">Cara Menggunakan</div>
+                <h2 class="sg-section-heading">Dari pemasangan sensor hingga panen pertama</h2>
+
+                <div class="steps-grid">
+                    <div class="step-col">
+                        <div class="step-num">01 / PASANG</div>
+                        <h3 class="step-heading">Rakit sensor &amp; hubungkan Wi-Fi</h3>
+                        <p class="step-body">
+                            Letakkan sensor suhu DHT22 di tempat teduh dekat daun, tancapkan probe kelembaban di media akar, pasang pelampung tandon, lalu nyalakan ESP32.
+                        </p>
+                    </div>
+
+                    <div class="step-col">
+                        <div class="step-num">02 / INSTAL</div>
+                        <h3 class="step-heading">Pasang APK di HP Android</h3>
+                        <p class="step-body">
+                            Unduh file <strong>SmartGrow-Mobile.apk</strong> di bawah, buka file dari notifikasi unduhan, lalu izinkan instalasi aplikasi di Android Anda.
+                        </p>
+                    </div>
+
+                    <div class="step-col">
+                        <div class="step-num">03 / ATUR</div>
+                        <h3 class="step-heading">Pilih tanaman &amp; jadwal lampu</h3>
+                        <p class="step-body">
+                            Masuk ke tab <strong>Kontrol</strong>, pilih jenis tanaman (atau tambah Preset Kustom), atur tanggal mulai tanam dan jam nyala lampu WIB.
+                        </p>
+                    </div>
+
+                    <div class="step-col">
+                        <div class="step-num">04 / PANTAU</div>
+                        <h3 class="step-heading">Biarkan otomasi berjalan</h3>
+                        <p class="step-body">
+                            Cek suhu udara, grafik 24 jam/1 bulan, dan pengingat kuras tandon kapan saja dari ponsel. Pompa menyiram dan berhenti sendiri sesuai batas aman.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- UNDUH APK + PANDUAN INSTALASI (UX EDGE CASE) -->
+        <section id="unduh" class="sg-section">
+            <div class="container">
+                <div class="download-panel">
+                    <div class="row align-items-center g-4">
+                        <div class="col-lg-7">
+                            <div class="font-mono-sg mb-2" style="font-size:0.74rem;color:#96cfa9;">
+                                SMARTGROW-MOBILE.APK &bull; __APK_SIZE_MB__ MB &bull; DIPERBARUI __APK_UPDATED__                            </div>
+                            <h2 class="fw-bold mb-2" style="font-size:clamp(1.5rem, 2.8vw, 2.15rem);letter-spacing:-0.03em;">
+                                Pasang SmartGrow di Android Anda
+                            </h2>
+                            <p class="mb-4" style="color:var(--ink-on-moss-muted);font-size:0.93rem;max-width:540px;">
+                                Antarmuka aplikasi dirancang khusus untuk layar sentuh ponsel dengan navigasi bawah yang ringkas. Gunakan Demo Web Mobile jika ingin mencoba langsung lewat browser.
+                            </p>
+
+                            <div class="d-flex flex-wrap align-items-center gap-2 sg-download-actions">
+                                <a href="__APK_URL__" class="btn-sg-paper" onclick="handleApkDownloadClick()">
+                                    <i class="bi bi-download"></i>
+                                    <span>Unduh SmartGrow-Mobile.apk</span>
+                                </a>
+                                <a href="__MOBILE_URL__" class="btn-sg-moss-outline">
+                                    <i class="bi bi-phone"></i>
+                                    <span>Buka Demo Web Mobile</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="install-guide-box">
+                                <div class="fw-bold mb-2" style="font-size:0.86rem;">
+                                    <i class="bi bi-android2 me-1" style="color:#96cfa9;"></i>Jika Android memblokir instalasi APK:
                                 </div>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- FITUR-FITUR UTAMA PRODUK IoT HIDROPONIK -->
-    <section id="fitur" class="sg-section">
-        <div class="container">
-            <div class="text-center mx-auto mb-5" style="max-width: 680px;">
-                <div class="sg-section-kicker">Fitur Utama</div>
-                <h2 class="sg-section-title">Semua yang Dibutuhkan untuk Merawat Kebun Hidroponik Pintar</h2>
-                <p class="sg-section-desc mx-auto">
-                    Dirancang agar praktis dipakai sehari-hari—tanpa istilah teknis yang rumit, cukup pantau indikator warna dan biarkan otomasi bekerja.
-                </p>
-            </div>
-
-            <div class="row g-4">
-                <div class="col-md-6 col-lg-4">
-                    <div class="sg-feature-card">
-                        <span class="sg-feature-icon"><i class="bi bi-thermometer-half"></i></span>
-                        <h3 class="sg-feature-title">Pemantauan Suhu Udara Real-Time</h3>
-                        <p class="sg-feature-text">
-                            Memantau suhu udara sekitar tajuk tanaman (°C) secara langsung dan memberi peringatan otomatis apabila suhu terlalu panas atau terlalu dingin dari rentang ideal tanaman.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-md-6 col-lg-4">
-                    <div class="sg-feature-card">
-                        <span class="sg-feature-icon"><i class="bi bi-moisture"></i></span>
-                        <h3 class="sg-feature-title">Kelembaban Tanah &amp; Siram Otomatis</h3>
-                        <p class="sg-feature-text">
-                            Sensor kelembaban media tanam (%) terhubung langsung dengan pompa penyiraman mode AUTO ber-histeresis aman—otomatis menyiram saat kering dan berhenti saat cukup lembab.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-md-6 col-lg-4">
-                    <div class="sg-feature-card">
-                        <span class="sg-feature-icon"><i class="bi bi-droplet-half"></i></span>
-                        <h3 class="sg-feature-title">Sensor Tangki Air &amp; Auto-Cutoff</h3>
-                        <p class="sg-feature-text">
-                            Memantau isi tangki air (Penuh, Menipis, Habis) dan dilengkapi pelindung otomatis yang segera mematikan pompa ketika tangki kosong agar pompa tidak terbakar.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-md-6 col-lg-4">
-                    <div class="sg-feature-card">
-                        <span class="sg-feature-icon"><i class="bi bi-graph-up-arrow"></i></span>
-                        <h3 class="sg-feature-title">Grafik Dual-Rentang 24 Jam &amp; 1 Bulan</h3>
-                        <p class="sg-feature-text">
-                            Visualisasi grafik interaktif untuk tren Suhu Udara (°C) dan Kelembaban Tanah (%) selama 24 jam terakhir maupun ringkasan rata-rata harian hingga 30 hari.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-md-6 col-lg-4">
-                    <div class="sg-feature-card">
-                        <span class="sg-feature-icon"><i class="bi bi-patch-check-fill"></i></span>
-                        <h3 class="sg-feature-title">Preset Riset, Preset Kustom &amp; HST</h3>
-                        <p class="sg-feature-text">
-                            Tersedia katalog preset teruji riset (Selada, Pakcoy, Stroberi) serta fitur buat/edit/hapus Preset Kustom sendiri, lengkap dengan kalender Hari Setelah Tanam (HST) &amp; hitung mundur panen.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-md-6 col-lg-4">
-                    <div class="sg-feature-card">
-                        <span class="sg-feature-icon"><i class="bi bi-brightness-high-fill"></i></span>
-                        <h3 class="sg-feature-title">Jadwal Lampu WIB &amp; Pengingat Kuras</h3>
-                        <p class="sg-feature-text">
-                            Atur jam nyala dan istirahat gelap lampu tanam otomatis sesuai waktu WIB, ditambah pengingat berkala kuras air tandon (10/14/21/30 hari) agar tanaman selalu segar.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- CARA MENGGUNAKAN PRODUK -->
-    <section id="cara-pakai" class="sg-section sg-section-alt">
-        <div class="container">
-            <div class="text-center mx-auto mb-5" style="max-width: 680px;">
-                <div class="sg-section-kicker">Cara Menggunakan Produk</div>
-                <h2 class="sg-section-title">Mulai Berkebun Pintar Hanya dalam 4 Langkah Mudah</h2>
-                <p class="sg-section-desc mx-auto">
-                    Ikuti panduan singkat berikut untuk menghubungkan perangkat IoT SmartGrow dengan aplikasi Android di ponsel Anda.
-                </p>
-            </div>
-
-            <div class="row g-4">
-                <div class="col-sm-6 col-lg-3">
-                    <div class="sg-step-card">
-                        <span class="sg-step-num">1</span>
-                        <h3 class="sg-step-title">Pasang &amp; Nyalakan Perangkat</h3>
-                        <p class="sg-step-desc">
-                            Letakkan sensor suhu udara (DHT22) di sekitar tajuk tanaman, tancapkan probe kelembaban tanah di media akar, pasang pelampung di tandon air, lalu nyalakan ESP32 ke Wi-Fi.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-sm-6 col-lg-3">
-                    <div class="sg-step-card">
-                        <span class="sg-step-num">2</span>
-                        <h3 class="sg-step-title">Download &amp; Install APK</h3>
-                        <p class="sg-step-desc">
-                            Unduh file <strong>SmartGrow-Mobile.apk</strong> melalui tombol di halaman ini, lalu pasang di smartphone Android Anda. Tidak perlu konfigurasi server lokal.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-sm-6 col-lg-3">
-                    <div class="sg-step-card">
-                        <span class="sg-step-num">3</span>
-                        <h3 class="sg-step-title">Pilih Tanaman &amp; Atur Jadwal</h3>
-                        <p class="sg-step-desc">
-                            Buka menu <strong>Kontrol</strong> di aplikasi mobile, pilih preset tanaman (Selada, Pakcoy, Stroberi, atau buat Preset Kustom), atur tanggal mulai tanam &amp; jadwal lampu WIB.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-sm-6 col-lg-3">
-                    <div class="sg-step-card">
-                        <span class="sg-step-num">4</span>
-                        <h3 class="sg-step-title">Pantau Otomatis 24 Jam</h3>
-                        <p class="sg-step-desc">
-                            Pantau suhu udara, kelembaban tanah, level air tangki, grafik 24 jam/1 bulan, dan pengingat kuras tandon langsung dari layar ponsel Anda kapan pun dan di mana pun.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- DOWNLOAD APK SECTION -->
-    <section id="download-apk" class="sg-section">
-        <div class="container">
-            <div class="sg-download-banner">
-                <div class="row align-items-center g-4">
-                    <div class="col-lg-8">
-                        <div class="fw-bold text-uppercase mb-2" style="font-size: 0.74rem; letter-spacing: 0.08em; color: #8ce0b3;">
-                            Aplikasi Khusus Mobile Android
-                        </div>
-                        <h2 class="fw-bold mb-2" style="font-size: clamp(1.5rem, 2.8vw, 2.2rem); letter-spacing: -0.025em;">
-                            Siap Mengendalikan Kebun Hidroponik dari Ponsel Anda?
-                        </h2>
-                        <p class="mb-0" style="color: rgba(246, 255, 249, 0.85); font-size: 0.94rem; line-height: 1.65; max-width: 600px;">
-                            Unduh APK resmi <strong>SmartGrow</strong> yang didesain khusus untuk antarmuka mobile dengan fitur pemantauan Suhu Udara, Kelembaban Tanah, dan Kontrol Otomasi penuh.
-                        </p>
-
-                        <div class="sg-download-pills">
-                            <span class="sg-download-pill"><i class="bi bi-android2"></i>Android 8.0+</span>
-                            <span class="sg-download-pill"><i class="bi bi-hdd"></i>Ukuran: __APK_SIZE_MB__ MB</span>
-                            <span class="sg-download-pill"><i class="bi bi-calendar-check"></i>Diperbarui: __APK_UPDATED__</span>
-                            <span class="sg-download-pill"><i class="bi bi-shield-check"></i>Direct Cloud Sync</span>
-                        </div>
-
-                        <div class="d-flex flex-wrap align-items-center gap-3 sg-download-actions">
-                            <a href="__APK_URL__" class="btn-sg-light">
-                                <i class="bi bi-download fs-5"></i>
-                                <span>Download SmartGrow APK Sekarang</span>
-                            </a>
-                            <a href="__MOBILE_URL__" class="btn-sg-ghost-light">
-                                <i class="bi bi-phone"></i>
-                                <span>Coba Preview Mobile Web</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-4 text-center d-none d-lg-block">
-                        <div class="d-inline-flex flex-column align-items-center justify-content-center p-4 rounded-4"
-                            style="background: rgba(255,255,255,0.08); border: 1px solid rgba(158,240,192,0.25); min-width: 220px;">
-                            <img src="/assets/icons/icon-192x192.png" alt="Ikon Aplikasi SmartGrow"
-                                style="width: 84px; height: 84px; border-radius: 20px; background: #fff; padding: 6px; box-shadow: 0 10px 24px rgba(0,0,0,0.22);"
-                                class="mb-3">
-                            <div class="fw-bold" style="font-size: 1rem;">SmartGrow</div>
-                            <small style="color: #9ef0c0; font-weight: 600;">Mobile APK Edition</small>
+                                <ol class="install-guide-list">
+                                    <li>Saat muncul peringatan browser, pilih <strong>Tetap unduh (Download anyway)</strong>.</li>
+                                    <li>Ketuk file <code>SmartGrow-Mobile.apk</code> di notifikasi atau folder <em>Downloads</em>.</li>
+                                    <li>Jika diminta, aktifkan <strong>Izinkan dari sumber ini (Allow from this source)</strong> lalu tekan <strong>Install</strong>.</li>
+                                </ol>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </main>
 
     <!-- FOOTER -->
     <footer class="sg-footer">
         <div class="container">
             <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 text-center text-md-start">
-                <div class="fw-semibold">
-                    &copy; __YEAR__ <strong style="color: var(--sg-forest);">SmartGrow</strong> — Sistem Hidroponik Pintar Berbasis ESP32, Supabase Cloud &amp; Android APK.
+                <div>
+                    &copy; __YEAR__ <strong style="color:var(--ink-primary);">SmartGrow</strong> &mdash; Pemantauan &amp; Otomasi Hidroponik Berbasis ESP32, Supabase, dan Android.
                 </div>
                 <div class="d-flex align-items-center gap-3">
-                    <a href="#tentang" class="text-decoration-none text-muted fw-semibold">Produk</a>
-                    <a href="#fitur" class="text-decoration-none text-muted fw-semibold">Fitur</a>
-                    <a href="#cara-pakai" class="text-decoration-none text-muted fw-semibold">Panduan</a>
-                    <a href="__APK_URL__" class="text-decoration-none text-success fw-bold">Download APK</a>
+                    <a href="#fitur">Fitur</a>
+                    <a href="#spesifikasi">Perangkat</a>
+                    <a href="#cara-pakai">Cara Pakai</a>
+                    <a href="__MOBILE_URL__">Demo Mobile</a>
                 </div>
             </div>
         </div>
     </footer>
 
+    <!-- STICKY DOWNLOAD BAR KHUSUS MOBILE (MUNCUL SAAT SCROLL LEWAT HERO) -->
+    <div class="mobile-sticky-cta" id="mobileStickyCta" aria-label="Pintasan unduh aplikasi">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+            <span class="sg-brand-logo" style="width:32px;height:32px;border-radius:8px;">
+                <img src="/assets/icons/icon-192x192.png" alt="SmartGrow">
+            </span>
+            <div class="min-w-0">
+                <div class="fw-bold text-truncate" style="font-size:0.8rem;line-height:1.15;">SmartGrow Android</div>
+                <div class="font-mono-sg" style="font-size:0.65rem;color:var(--ink-muted);">__APK_SIZE_MB__ MB &bull; Gratis</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+            <a href="__APK_URL__" class="btn-sg-primary" style="min-height:36px;padding:0.4rem 0.85rem;font-size:0.78rem;border-radius:9px;" onclick="handleApkDownloadClick()">
+                <i class="bi bi-download"></i><span>Unduh</span>
+            </a>
+            <button type="button" class="sg-icon-btn" style="width:34px;height:34px;" onclick="dismissStickyCta()" aria-label="Tutup pintasan unduh">
+                <i class="bi bi-x-lg" style="font-size:0.75rem;"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- TOAST FEEDBACK SAAT KLIK UNDUH APK -->
+    <div class="sg-toast" id="downloadToast" role="status" aria-live="polite">
+        <div class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1" style="color:#67d698;"></i>Mengunduh SmartGrow-Mobile.apk</div>
+        <div style="color:var(--ink-on-moss-muted);">Setelah selesai, buka file di folder Downloads Android Anda untuk memasang aplikasi.</div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 1. Toggle Tema (Terang / Gelap) yang menghormati sistem + simpan di localStorage
+        function toggleSiteTheme() {
+            var root = document.documentElement;
+            var current = root.getAttribute('data-theme');
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var isCurrentlyDark = current ? current === 'dark' : prefersDark;
+            var next = isCurrentlyDark ? 'light' : 'dark';
+            root.setAttribute('data-theme', next);
+            try { localStorage.setItem('smartgrow_web_theme', next); } catch (e) {}
+            updateThemeIcons(next);
+        }
+
+        function updateThemeIcons(theme) {
+            var iconCls = theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+            ['themeToggleMobile', 'themeToggleDesktop'].forEach(function (id) {
+                var btn = document.getElementById(id);
+                if (btn) btn.innerHTML = '<i class="' + iconCls + '"></i>';
+            });
+        }
+
+        // 2. Pratinjau Interaktif Ponsel di Hero (Normal | Suhu Panas | Kontrol)
+        function setPhonePreview(mode) {
+            var paneHome = document.getElementById('mockPaneHome');
+            var paneCtrl = document.getElementById('mockPaneControl');
+            var alertBanner = document.getElementById('mockAlertBanner');
+            var cardTemp = document.getElementById('mockCardTemp');
+            var cardWater = document.getElementById('mockCardWater');
+            var valTemp = document.getElementById('mockValTemp');
+            var tagTemp = document.getElementById('mockTagTemp');
+            var valWater = document.getElementById('mockValWater');
+            var tagWater = document.getElementById('mockTagWater');
+            var chartLbl = document.getElementById('mockChartLabel');
+            var chartPath = document.getElementById('mockChartPath');
+            var sub = document.getElementById('mockHeaderSub');
+
+            ['tabPreviewNormal', 'tabPreviewAlert', 'tabPreviewControl'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                var isAct = (id === 'tabPreviewNormal' && mode === 'normal')
+                    || (id === 'tabPreviewAlert' && mode === 'alert')
+                    || (id === 'tabPreviewControl' && mode === 'control');
+                el.classList.toggle('active', isAct);
+                el.setAttribute('aria-selected', isAct ? 'true' : 'false');
+            });
+
+            ['mockNavHome', 'mockNavAlert', 'mockNavCtrl'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.classList.toggle('active',
+                    (id === 'mockNavHome' && mode === 'normal') ||
+                    (id === 'mockNavAlert' && mode === 'alert') ||
+                    (id === 'mockNavCtrl' && mode === 'control')
+                );
+            });
+
+            if (mode === 'control') {
+                paneHome.classList.add('d-none');
+                paneCtrl.classList.remove('d-none');
+                if (sub) sub.textContent = 'Kontrol Kebun & Preset';
+                return;
+            }
+
+            paneCtrl.classList.add('d-none');
+            paneHome.classList.remove('d-none');
+            if (sub) sub.textContent = 'Pemantauan Kebun Hidroponik';
+
+            if (mode === 'alert') {
+                alertBanner.classList.remove('d-none');
+                cardTemp.className = 'mock-sensor-box is-danger';
+                valTemp.textContent = '33.5°C';
+                tagTemp.className = 'mock-status-tag is-danger';
+                tagTemp.textContent = 'Sangat Panas!';
+
+                cardWater.className = 'mock-sensor-box is-wide is-warn';
+                valWater.textContent = 'Menipis';
+                tagWater.className = 'mock-status-tag is-warn mt-0';
+                tagWater.textContent = 'Segera Isi Air';
+
+                if (chartLbl) { chartLbl.textContent = '33.5°C'; chartLbl.style.color = '#b9382c'; }
+                if (chartPath) {
+                    chartPath.setAttribute('d', 'M0 30 C 40 27, 80 24, 120 19 C 160 15, 200 10, 260 6');
+                    chartPath.setAttribute('stroke', '#b9382c');
+                }
+            } else {
+                alertBanner.classList.add('d-none');
+                cardTemp.className = 'mock-sensor-box';
+                valTemp.textContent = '24.5°C';
+                tagTemp.className = 'mock-status-tag';
+                tagTemp.textContent = 'Suhu Ideal';
+
+                cardWater.className = 'mock-sensor-box is-wide';
+                valWater.textContent = 'Penuh';
+                tagWater.className = 'mock-status-tag mt-0';
+                tagWater.textContent = 'Aman';
+
+                if (chartLbl) { chartLbl.textContent = '24.5°C'; chartLbl.style.color = '#1e6b43'; }
+                if (chartPath) {
+                    chartPath.setAttribute('d', 'M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 260 15');
+                    chartPath.setAttribute('stroke', '#1e6b43');
+                }
+            }
+        }
+
+        // 3. Feedback Download APK + Sticky Mobile Bar + Deteksi iOS Edge Case
+        var toastTimer = null;
+        function handleApkDownloadClick() {
+            var toast = document.getElementById('downloadToast');
+            if (!toast) return;
+            toast.classList.add('is-open');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                toast.classList.remove('is-open');
+            }, 5000);
+        }
+
+        var stickyDismissed = false;
+        function dismissStickyCta() {
+            stickyDismissed = true;
+            var bar = document.getElementById('mobileStickyCta');
+            if (bar) bar.classList.remove('is-visible');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var saved = document.documentElement.getAttribute('data-theme');
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            updateThemeIcons(saved || (prefersDark ? 'dark' : 'light'));
+
+            // Deteksi iPhone / iPad
+            var ua = navigator.userAgent || '';
+            if (/iPhone|iPad|iPod/i.test(ua)) {
+                var iosBox = document.getElementById('iosNoticeBox');
+                if (iosBox) iosBox.classList.remove('d-none');
+            }
+
+            // Tutup navbar collapse saat link diklik di mobile
+            var navCollapse = document.getElementById('sgNavbarMenu');
+            if (navCollapse && typeof bootstrap !== 'undefined') {
+                navCollapse.querySelectorAll('a.nav-link').forEach(function (link) {
+                    link.addEventListener('click', function () {
+                        var inst = bootstrap.Collapse.getInstance(navCollapse);
+                        if (inst) inst.hide();
+                    });
+                });
+            }
+
+            // Sticky mobile download bar muncul setelah melewati hero
+            var heroEl = document.getElementById('beranda');
+            var stickyBar = document.getElementById('mobileStickyCta');
+            if (heroEl && stickyBar && 'IntersectionObserver' in window) {
+                var obs = new IntersectionObserver(function (entries) {
+                    if (stickyDismissed) return;
+                    stickyBar.classList.toggle('is-visible', !entries[0].isIntersecting);
+                }, { threshold: 0.1 });
+                obs.observe(heroEl);
+            }
+        });
+    </script>
 </body>
 
 </html>
