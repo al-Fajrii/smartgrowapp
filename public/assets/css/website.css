@@ -3,6 +3,7 @@
    Palet 60:30:10 Selaras Brand SmartGrow (Off-White : Deep Forest : Emerald)
    ========================================================================== */
 :root {
+    color-scheme: light dark;
     --sg-bg: #f6faf7;
     --sg-surface: #ffffff;
     --sg-surface-soft: #eef6f1;
@@ -288,6 +289,24 @@ body {
     width: 100%;
     height: 100%;
     object-fit: contain;
+}
+
+.mock-brand-title {
+    font-size: 0.78rem;
+    line-height: 1.1;
+    color: #17251d;
+}
+
+.mock-brand-sub {
+    font-size: 0.54rem;
+    color: #607168;
+    font-weight: 600;
+}
+
+.mock-chart-title {
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: #17251d;
 }
 
 .mock-online {
@@ -763,5 +782,208 @@ body {
 
     .phone-frame {
         max-width: 300px;
+    }
+}
+
+/* ==========================================================================
+   DUKUNGAN DARK MODE OTOMATIS (HP / BROWSER DALAM KEADAAN DARK MODE)
+   Mencegah auto-invert acak di Chrome Android / Samsung Internet / Safari
+   ========================================================================== */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --sg-bg: #08120e;
+        --sg-surface: #0f1f18;
+        --sg-surface-soft: #152b22;
+        --sg-forest: #ecfdf5;
+        --sg-forest-2: #a7f3d0;
+        --sg-ink: #e8f5ee;
+        --sg-muted: #9eb8aa;
+        --sg-border: #1e3a2d;
+        --sg-green: #22b56b;
+        --sg-green-dark: #4ade80;
+        --sg-green-soft: rgba(34, 181, 107, 0.16);
+        --sg-accent: #34d399;
+    }
+
+    body {
+        background-color: var(--sg-bg);
+        color: var(--sg-ink);
+    }
+
+    .text-muted {
+        color: var(--sg-muted) !important;
+    }
+
+    .text-success {
+        color: #4ade80 !important;
+    }
+
+    .sg-navbar {
+        background: rgba(8, 18, 14, 0.92);
+        border-bottom-color: var(--sg-border);
+    }
+
+    .sg-toggler .navbar-toggler-icon {
+        filter: invert(1) brightness(1.8);
+    }
+
+    .sg-brand-logo {
+        background: #ffffff;
+        border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .sg-nav-link {
+        color: #b7cfc2 !important;
+    }
+
+    .sg-nav-link:hover {
+        color: #4ade80 !important;
+        background-color: rgba(34, 181, 107, 0.16);
+    }
+
+    .sg-hero {
+        background: radial-gradient(circle at 80% 15%, rgba(34, 181, 107, 0.16) 0%, transparent 48%),
+                    radial-gradient(circle at 12% 85%, rgba(16, 185, 129, 0.11) 0%, transparent 45%),
+                    linear-gradient(180deg, #091510 0%, #08120e 100%);
+    }
+
+    .sg-eyebrow {
+        background: rgba(34, 181, 107, 0.15);
+        border-color: rgba(74, 222, 128, 0.32);
+        color: #86efac;
+    }
+
+    .btn-sg-primary {
+        background: linear-gradient(135deg, #1ea361 0%, #147a47 100%);
+        color: #ffffff !important;
+        box-shadow: 0 10px 26px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-sg-outline {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: #2b5441;
+        color: #e8f5ee !important;
+    }
+
+    .btn-sg-outline:hover {
+        background: rgba(34, 181, 107, 0.16);
+        border-color: #34d399;
+        color: #ffffff !important;
+    }
+
+    /* Frame Ponsel tetap menonjol elegan di background gelap */
+    .phone-frame {
+        background: #050c09;
+        border: 1.5px solid rgba(74, 222, 128, 0.28);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(34, 181, 107, 0.14);
+    }
+
+    .phone-notch {
+        background: #050c09;
+    }
+
+    .phone-screen {
+        background: linear-gradient(180deg, #0d1c16 0%, #0a1510 100%);
+        border-color: rgba(74, 222, 128, 0.16);
+    }
+
+    .mock-header {
+        background: rgba(13, 28, 22, 0.96);
+        border-bottom-color: #1d382c;
+    }
+
+    .mock-brand-title {
+        color: #ecfdf5;
+    }
+
+    .mock-brand-sub {
+        color: #9eb8aa;
+    }
+
+    .mock-online {
+        background: rgba(34, 181, 107, 0.18);
+        border-color: rgba(74, 222, 128, 0.35);
+        color: #86efac;
+    }
+
+    .mock-sec-label {
+        color: #9eb8aa;
+    }
+
+    .mock-sensor-card,
+    .mock-mini-chart {
+        background: #12261e;
+        border-color: #214033;
+        border-top-color: #22b56b;
+    }
+
+    .mock-sensor-label {
+        color: #9eb8aa;
+    }
+
+    .mock-sensor-val,
+    .mock-chart-title {
+        color: #ecfdf5;
+    }
+
+    .mock-sensor-pill {
+        background: rgba(34, 181, 107, 0.18);
+        color: #86efac;
+    }
+
+    .mock-bottom-nav {
+        background: #0e1e17;
+        border-top-color: #1e3a2d;
+    }
+
+    .mock-nav-btn {
+        color: #8ea99a;
+    }
+
+    .mock-nav-btn.active {
+        background: rgba(34, 181, 107, 0.2);
+        color: #4ade80;
+    }
+
+    .sg-about-card,
+    .sg-step-card {
+        background: var(--sg-surface);
+        border-color: var(--sg-border);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .sg-feature-card {
+        background: #0d1c16;
+        border-color: var(--sg-border);
+    }
+
+    .sg-feature-card:hover {
+        border-color: #2c6e4f;
+        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .sg-step-num {
+        background: linear-gradient(135deg, #1b5c3e 0%, #13442e 100%);
+        color: #a7f3d0;
+    }
+
+    .sg-download-banner {
+        background: linear-gradient(135deg, #0d2b1f 0%, #144330 100%);
+        border: 1px solid rgba(74, 222, 128, 0.24);
+        box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .btn-sg-light {
+        background: #ecfdf5;
+        color: #0b261b !important;
+    }
+
+    .btn-sg-light:hover {
+        background: #ffffff;
+    }
+
+    .sg-footer {
+        background: #0a1611;
+        border-top-color: var(--sg-border);
     }
 }

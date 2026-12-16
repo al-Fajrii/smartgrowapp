@@ -6,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= esc($page_title ?? 'SmartGrow — Hidroponik Pintar Berbasis Mobile') ?></title>
     <meta name="description" content="SmartGrow adalah sistem pemantauan dan otomasi hidroponik pintar berbasis ESP32, Cloud Supabase, dan aplikasi Android APK khusus mobile untuk memantau suhu udara, kelembaban tanah, serta level air tandon secara real-time.">
-    <meta name="theme-color" content="#188655">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#188655" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#08120e" media="(prefers-color-scheme: dark)">
     <link rel="icon" type="image/png" href="<?= base_url('assets/icons/icon-192x192.png') ?>">
 
     <!-- Google Fonts: Inter -->
@@ -36,7 +38,7 @@
                 </span>
             </a>
 
-            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
+            <button class="navbar-toggler sg-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
                 data-bs-target="#sgNavbarMenu" aria-controls="sgNavbarMenu" aria-expanded="false"
                 aria-label="Buka navigasi">
                 <span class="navbar-toggler-icon"></span>
@@ -124,8 +126,8 @@
                                             <img src="<?= base_url('assets/icons/icon-192x192.png') ?>" alt="SmartGrow">
                                         </span>
                                         <div>
-                                            <div class="fw-bold" style="font-size: 0.78rem; line-height: 1.1;">Smart<span class="text-success">Grow</span></div>
-                                            <div style="font-size: 0.54rem; color: #607168; font-weight: 600;">Pemantauan Kebun Hidroponik</div>
+                                            <div class="fw-bold mock-brand-title">Smart<span class="text-success">Grow</span></div>
+                                            <div class="mock-brand-sub">Pemantauan Kebun Hidroponik</div>
                                         </div>
                                     </div>
                                     <span class="mock-online">
@@ -204,7 +206,7 @@
                                     <!-- Mini Grafik Suhu -->
                                     <div class="mock-mini-chart">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <span style="font-size:0.58rem;font-weight:800;color:#17251d;">GRAFIK SUHU UDARA (24 JAM)</span>
+                                            <span class="mock-chart-title">GRAFIK SUHU UDARA (24 JAM)</span>
                                             <span style="font-size:0.54rem;font-weight:700;color:#188655;">Live Sync</span>
                                         </div>
                                         <svg class="mock-chart-svg" viewBox="0 0 260 44" fill="none" xmlns="http://www.w3.org/2000/svg">
