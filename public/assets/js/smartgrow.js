@@ -2638,6 +2638,653 @@ function handleBottomNav(menu) {
     }
 }
 
+/* ==========================================================================
+   INTEGRASI SESI LOGIN, AUTH GUARD (WEB & APK ANDROID), & LOGOUT
+   Catatan: Ubah SMARTGROW_REQUIRE_AUTH ke false jika tidak ingin mengunci aplikasi
+   ========================================================================== */
+const SMARTGROW_REQUIRE_AUTH = true;
+const SMARTGROW_AUTH_SESSION_KEY = 'smartgrow_auth_session';
+const SMARTGROW_LOCAL_USERS_KEY = 'smartgrow_local_users_v1';
+
+let apkAuthSubmitting = false;
+let mobileAppBooted = false;
+
+function isRunningNativeCapacitor() {
+    return Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+}
+
+function isPreviewApkAuthParam() {
+    try {
+        const params = new URLSearchParams(window.location.search || '');
+        return params.get('app_auth') === '1' || params.get('apk_auth') === '1';
+    } catch (e) {
+        return false;
+    }
+}
+
+function shouldUseEmbeddedApkAuth() {
+    if (isPreviewApkAuthParam()) return true;
+    if (isRunningNativeCapacitor()) return true;
+    const cfg = getConfig();
+    // Di bundle APK Android (mobile/www), loginUrl sengaja kosong -> gunakan #screen-auth bawaan
+    return Boolean(cfg && cfg.loginUrl === '');
+}
+
+function hasLiveSupabaseAuthConfig() {
+    const cfg = getConfig();
+    const url = String((cfg && cfg.supabaseUrl) || '').trim();
+    const key = String((cfg && cfg.supabaseKey) || '').trim();
+    if (!url || !key) return false;
+    if (url.includes('your_project_ref') || key.includes('your_anon_public_key')) return false;
+    return /^https?:\/\//i.test(url);
+}
+
+function getActiveAuthSession() {
+    const stores = [];
+    try { stores.push(window.localStorage); } catch (e) {}
+    try { stores.push(window.sessionStorage); } catch (e) {}
+
+    for (const store of stores) {
+        if (!store) continue;
+        try {
+            const raw = store.getItem(SMARTGROW_AUTH_SESSION_KEY);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && (parsed.email || parsed.mode)) {
+                return parsed;
+            }
+        } catch (e) {}
+    }
+    return null;
+}
+
+function saveMobileAuthSession(sessionData, remember = true) {
+    try { window.localStorage.removeItem(SMARTGROW_AUTH_SESSION_KEY); } catch (e) {}
+    try { window.sessionStorage.removeItem(SMARTGROW_AUTH_SESSION_KEY); } catch (e) {}
+    try {
+        const store = remember ? window.localStorage : window.sessionStorage;
+        if (store) store.setItem(SMARTGROW_AUTH_SESSION_KEY, JSON.stringify(sessionData));
+    } catch (e) {}
+}
+
+function loadApkLocalUsers() {
+    try {
+        const raw = window.localStorage.getItem(SMARTGROW_LOCAL_USERS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveApkLocalUsers(users) {
+    try {
+        window.localStorage.setItem(SMARTGROW_LOCAL_USERS_KEY, JSON.stringify(users));
+    } catch (e) {}
+}
+
+async function hashApkPasswordLocal(email, password) {
+    const raw = String(email).toLowerCase() + '::smartgrow::' + String(password);
+    try {
+        if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+            const data = new TextEncoder().encode(raw);
+            const digest = await window.crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(digest))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        }
+    } catch (e) {}
+    let hash = 0;
+    for (let i = 0; i < raw.length; i++) {
+        hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+        hash |= 0;
+    }
+    return 'local_' + Math.abs(hash).toString(16);
+}
+
+function resolveLoginPageUrl() {
+    const cfg = getConfig();
+    if (cfg && typeof cfg.loginUrl === 'string' && cfg.loginUrl.trim() !== '') {
+        return cfg.loginUrl.trim();
+    }
+    return '/login';
+}
+
+function enforceMobileWebAuthGuard() {
+    if (!SMARTGROW_REQUIRE_AUTH) return true;
+    // APK Android (atau pratinjau ?app_auth=1) memakai #screen-auth bawaan, bukan redirect
+    if (shouldUseEmbeddedApkAuth()) return true;
+
+    const session = getActiveAuthSession();
+    if (session) return true;
+
+    const target = resolveLoginPageUrl();
+    if (document.documentElement) {
+        document.documentElement.style.visibility = 'hidden';
+    }
+    window.location.replace(target);
+    return false;
+}
+
+function showEmbeddedAuthScreen(tab = 'login') {
+    const shell = document.querySelector('.pwa-shell');
+    const authScreen = document.getElementById('screen-auth');
+    const s1 = document.getElementById('screen-dashboard');
+    const s2 = document.getElementById('screen-control');
+    const s3 = document.getElementById('screen-settings');
+
+    if (shell) shell.classList.add('is-auth-active');
+    if (authScreen) authScreen.classList.remove('d-none');
+    if (s1) s1.classList.add('d-none');
+    if (s2) s2.classList.add('d-none');
+    if (s3) s3.classList.add('d-none');
+
+    switchApkAuthTab(tab);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+function enterAuthenticatedMobileApp(session) {
+    const shell = document.querySelector('.pwa-shell');
+    const authScreen = document.getElementById('screen-auth');
+
+    if (shell) shell.classList.remove('is-auth-active');
+    if (authScreen) authScreen.classList.add('d-none');
+
+    renderMobileAccountUI(session);
+    switchScreen('screen-dashboard');
+    bootMobileDashboardOnce();
+}
+
+function switchApkAuthTab(mode, keepSuccess = false) {
+    const isLogin = mode !== 'register';
+    const tabLogin = document.getElementById('apkTabLogin');
+    const tabReg = document.getElementById('apkTabRegister');
+    const paneLogin = document.getElementById('apkPaneLogin');
+    const paneReg = document.getElementById('apkPaneRegister');
+    const heading = document.getElementById('apkAuthHeading');
+    const sub = document.getElementById('apkAuthSubheading');
+
+    if (tabLogin) {
+        tabLogin.classList.toggle('active', isLogin);
+        tabLogin.setAttribute('aria-selected', isLogin ? 'true' : 'false');
+    }
+    if (tabReg) {
+        tabReg.classList.toggle('active', !isLogin);
+        tabReg.setAttribute('aria-selected', !isLogin ? 'true' : 'false');
+    }
+    if (paneLogin) paneLogin.classList.toggle('d-none', !isLogin);
+    if (paneReg) paneReg.classList.toggle('d-none', isLogin);
+
+    if (heading) heading.textContent = isLogin ? 'Selamat Datang' : 'Buat Akun Baru';
+    if (sub) {
+        sub.textContent = isLogin
+            ? 'Masuk untuk memantau suhu udara, kelembaban media, dan otomasi kebun Anda.'
+            : 'Daftar untuk menyimpan profil kebun dan mulai memantau dari ponsel Anda.';
+    }
+
+    setApkAuthBanner('error', '');
+    if (!keepSuccess) setApkAuthBanner('success', '');
+}
+
+function toggleApkPasswordVisibility(inputId, btnEl, labelName) {
+    const input = document.getElementById(inputId);
+    if (!input || !btnEl) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btnEl.setAttribute('aria-pressed', show ? 'true' : 'false');
+    btnEl.setAttribute('aria-label', (show ? 'Sembunyikan ' : 'Tampilkan ') + labelName);
+    btnEl.innerHTML = `<i class="bi ${show ? 'bi-eye-slash' : 'bi-eye'}" aria-hidden="true"></i>`;
+}
+
+function toggleApkResetBox(forceState) {
+    const box = document.getElementById('apkResetBox');
+    if (!box) return;
+    const willOpen = typeof forceState === 'boolean' ? forceState : box.classList.contains('d-none');
+    box.classList.toggle('d-none', !willOpen);
+    if (willOpen) {
+        const loginEmail = document.getElementById('apkLoginEmail');
+        const resetEmail = document.getElementById('apkResetEmail');
+        if (resetEmail && loginEmail && loginEmail.value.trim()) {
+            resetEmail.value = loginEmail.value.trim();
+        }
+        if (resetEmail) resetEmail.focus();
+    }
+}
+
+function setApkFieldError(inputId, errId, msg) {
+    const input = document.getElementById(inputId);
+    const errEl = document.getElementById(errId);
+    if (!input || !errEl) return;
+    if (msg) {
+        input.setAttribute('aria-invalid', 'true');
+        errEl.innerHTML = `<i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i><span>${escapeHtml(msg)}</span>`;
+        errEl.classList.remove('d-none');
+    } else {
+        input.removeAttribute('aria-invalid');
+        errEl.textContent = '';
+        errEl.classList.add('d-none');
+    }
+}
+
+function setApkAuthBanner(type, message) {
+    const errBox = document.getElementById('apkAuthErrorBox');
+    const errTxt = document.getElementById('apkAuthErrorText');
+    const okBox = document.getElementById('apkAuthSuccessBox');
+    const okTxt = document.getElementById('apkAuthSuccessText');
+
+    if (type === 'error') {
+        if (!message) {
+            if (errBox) errBox.classList.add('d-none');
+        } else {
+            if (okBox) okBox.classList.add('d-none');
+            if (errTxt) errTxt.textContent = message;
+            if (errBox) {
+                errBox.classList.remove('d-none');
+                errBox.focus();
+            }
+        }
+    } else if (type === 'success') {
+        if (!message) {
+            if (okBox) okBox.classList.add('d-none');
+        } else {
+            if (errBox) errBox.classList.add('d-none');
+            if (okTxt) okTxt.textContent = message;
+            if (okBox) okBox.classList.remove('d-none');
+        }
+    }
+}
+
+async function handleApkLoginSubmit(event) {
+    event.preventDefault();
+    if (apkAuthSubmitting) return;
+
+    setApkAuthBanner('error', '');
+    setApkAuthBanner('success', '');
+
+    const emailEl = document.getElementById('apkLoginEmail');
+    const passEl = document.getElementById('apkLoginPassword');
+    const rememberEl = document.getElementById('apkRememberMe');
+    const btnEl = document.getElementById('apkBtnLoginSubmit');
+
+    const email = emailEl ? emailEl.value.trim().toLowerCase() : '';
+    const password = passEl ? passEl.value : '';
+    const remember = rememberEl ? Boolean(rememberEl.checked) : true;
+    if (emailEl) emailEl.value = email;
+
+    const emailErr = !email ? 'Alamat email wajib diisi.' : (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Format email belum valid.' : '');
+    const passErr = !password.trim() ? 'Kata sandi wajib diisi.' : (password.length < 8 ? 'Kata sandi minimal 8 karakter.' : '');
+
+    setApkFieldError('apkLoginEmail', 'apkLoginEmailErr', emailErr);
+    setApkFieldError('apkLoginPassword', 'apkLoginPasswordErr', passErr);
+
+    if (emailErr || passErr) {
+        const firstEl = document.getElementById(emailErr ? 'apkLoginEmail' : 'apkLoginPassword');
+        if (firstEl) firstEl.focus();
+        return;
+    }
+
+    apkAuthSubmitting = true;
+    const origHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<span>Memverifikasi akun...</span>';
+    }
+
+    try {
+        const cfg = getConfig();
+        if (hasLiveSupabaseAuthConfig()) {
+            const endpoint = String(cfg.supabaseUrl).replace(/\/+$/, '') + '/auth/v1/token?grant_type=password';
+            const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'apikey': cfg.supabaseKey },
+                body: JSON.stringify({ email, password })
+            });
+            const payload = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                let msg = payload.error_description || payload.msg || payload.message || 'Email atau kata sandi tidak sesuai.';
+                if (/invalid login credentials/i.test(msg)) {
+                    msg = 'Email atau kata sandi tidak sesuai. Jika belum punya akun, daftar dulu di tab Daftar Akun.';
+                } else if (/email not confirmed/i.test(msg)) {
+                    msg = 'Email belum dikonfirmasi. Cek kotak masuk email Anda terlebih dahulu.';
+                }
+                setApkAuthBanner('error', msg);
+                return;
+            }
+            const meta = (payload.user && payload.user.user_metadata) || {};
+            const session = {
+                mode: 'supabase_email',
+                email,
+                fullName: meta.full_name || '',
+                deviceId: cfg.deviceId || 'SG-LITE-001',
+                accessToken: payload.access_token || '',
+                signedInAt: new Date().toISOString()
+            };
+            saveMobileAuthSession(session, remember);
+            enterAuthenticatedMobileApp(session);
+            return;
+        }
+
+        const users = loadApkLocalUsers();
+        const matched = users.find(u => u && String(u.email || '').toLowerCase() === email);
+        if (!matched) {
+            setApkAuthBanner('error', `Email ${email} belum terdaftar. Silakan daftar dulu di tab Daftar Akun.`);
+            return;
+        }
+        const suppliedHash = await hashApkPasswordLocal(email, password);
+        if (matched.passwordHash !== suppliedHash) {
+            setApkAuthBanner('error', 'Kata sandi tidak sesuai. Periksa kembali lalu coba lagi.');
+            return;
+        }
+        const session = {
+            mode: 'local_registered',
+            email: matched.email,
+            fullName: matched.fullName || '',
+            deviceId: cfg.deviceId || 'SG-LITE-001',
+            signedInAt: new Date().toISOString()
+        };
+        saveMobileAuthSession(session, remember);
+        enterAuthenticatedMobileApp(session);
+    } catch (err) {
+        setApkAuthBanner('error', 'Tidak dapat terhubung ke server autentikasi. Periksa koneksi internet Anda.');
+    } finally {
+        apkAuthSubmitting = false;
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerHTML = origHtml;
+        }
+    }
+}
+
+async function handleApkRegisterSubmit(event) {
+    event.preventDefault();
+    if (apkAuthSubmitting) return;
+
+    setApkAuthBanner('error', '');
+    setApkAuthBanner('success', '');
+
+    const nameEl = document.getElementById('apkRegisterName');
+    const emailEl = document.getElementById('apkRegisterEmail');
+    const passEl = document.getElementById('apkRegisterPassword');
+    const confEl = document.getElementById('apkRegisterConfirm');
+    const btnEl = document.getElementById('apkBtnRegisterSubmit');
+
+    const fullName = nameEl ? nameEl.value.trim() : '';
+    const email = emailEl ? emailEl.value.trim().toLowerCase() : '';
+    const password = passEl ? passEl.value : '';
+    const confirm = confEl ? confEl.value : '';
+
+    if (nameEl) nameEl.value = fullName;
+    if (emailEl) emailEl.value = email;
+
+    const nameErr = !fullName ? 'Nama lengkap wajib diisi.' : (fullName.length < 2 ? 'Nama lengkap minimal 2 karakter.' : '');
+    const emailErr = !email ? 'Alamat email wajib diisi.' : (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Format email belum valid.' : '');
+    const passErr = !password.trim() ? 'Kata sandi wajib diisi.' : (password.length < 8 ? 'Kata sandi minimal 8 karakter.' : '');
+    const confErr = !confirm.trim() ? 'Konfirmasi kata sandi wajib diisi.' : (confirm !== password ? 'Konfirmasi kata sandi tidak sama.' : '');
+
+    setApkFieldError('apkRegisterName', 'apkRegisterNameErr', nameErr);
+    setApkFieldError('apkRegisterEmail', 'apkRegisterEmailErr', emailErr);
+    setApkFieldError('apkRegisterPassword', 'apkRegisterPasswordErr', passErr);
+    setApkFieldError('apkRegisterConfirm', 'apkRegisterConfirmErr', confErr);
+
+    if (nameErr || emailErr || passErr || confErr) {
+        const firstId = nameErr ? 'apkRegisterName' : (emailErr ? 'apkRegisterEmail' : (passErr ? 'apkRegisterPassword' : 'apkRegisterConfirm'));
+        const firstEl = document.getElementById(firstId);
+        if (firstEl) firstEl.focus();
+        return;
+    }
+
+    apkAuthSubmitting = true;
+    const origHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<span>Mendaftarkan akun...</span>';
+    }
+
+    try {
+        const cfg = getConfig();
+        const deviceId = cfg.deviceId || 'SG-LITE-001';
+
+        if (hasLiveSupabaseAuthConfig()) {
+            const endpoint = String(cfg.supabaseUrl).replace(/\/+$/, '') + '/auth/v1/signup';
+            const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'apikey': cfg.supabaseKey },
+                body: JSON.stringify({
+                    email,
+                    password,
+                    data: { full_name: fullName, device_id: deviceId }
+                })
+            });
+            const payload = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                let msg = payload.error_description || payload.msg || payload.message || 'Pendaftaran gagal.';
+                if (/already registered|user already exists/i.test(msg)) {
+                    msg = 'Email sudah terdaftar. Silakan masuk melalui tab Masuk.';
+                }
+                setApkAuthBanner('error', msg);
+                return;
+            }
+            if (payload && payload.access_token) {
+                const session = {
+                    mode: 'supabase_email',
+                    email,
+                    fullName,
+                    deviceId,
+                    accessToken: payload.access_token,
+                    signedInAt: new Date().toISOString()
+                };
+                saveMobileAuthSession(session, true);
+                enterAuthenticatedMobileApp(session);
+                return;
+            }
+
+            const loginEmailEl = document.getElementById('apkLoginEmail');
+            if (loginEmailEl) loginEmailEl.value = email;
+            switchApkAuthTab('login', true);
+            setApkAuthBanner('success', `Pendaftaran berhasil! Cek email ${email} untuk verifikasi sebelum masuk.`);
+            return;
+        }
+
+        const users = loadApkLocalUsers();
+        if (users.some(u => u && String(u.email || '').toLowerCase() === email)) {
+            setApkAuthBanner('error', `Email ${email} sudah terdaftar. Silakan masuk di tab Masuk.`);
+            return;
+        }
+        const passwordHash = await hashApkPasswordLocal(email, password);
+        users.push({ fullName, email, deviceId, passwordHash, createdAt: new Date().toISOString() });
+        saveApkLocalUsers(users);
+
+        const session = {
+            mode: 'local_registered',
+            email,
+            fullName,
+            deviceId,
+            signedInAt: new Date().toISOString()
+        };
+        saveMobileAuthSession(session, true);
+        enterAuthenticatedMobileApp(session);
+    } catch (err) {
+        setApkAuthBanner('error', 'Koneksi terganggu saat mendaftar. Coba lagi beberapa saat.');
+    } finally {
+        apkAuthSubmitting = false;
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerHTML = origHtml;
+        }
+    }
+}
+
+async function handleApkResetSubmit(event) {
+    event.preventDefault();
+    const emailEl = document.getElementById('apkResetEmail');
+    const btnEl = document.getElementById('apkBtnResetSubmit');
+    const email = emailEl ? emailEl.value.trim().toLowerCase() : '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setApkAuthBanner('error', 'Masukkan alamat email yang valid untuk reset kata sandi.');
+        return;
+    }
+
+    const origHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<span>Mengirim tautan...</span>';
+    }
+    try {
+        const cfg = getConfig();
+        if (hasLiveSupabaseAuthConfig()) {
+            const endpoint = String(cfg.supabaseUrl).replace(/\/+$/, '') + '/auth/v1/recover';
+            await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'apikey': cfg.supabaseKey },
+                body: JSON.stringify({ email })
+            });
+        }
+        toggleApkResetBox(false);
+        setApkAuthBanner('success', `Jika email ${email} terdaftar, tautan reset kata sandi telah dikirim.`);
+    } catch (e) {
+        setApkAuthBanner('error', 'Gagal mengirim tautan reset kata sandi.');
+    } finally {
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerHTML = origHtml;
+        }
+    }
+}
+
+function handleApkDemoLogin() {
+    if (apkAuthSubmitting) return;
+    const cfg = getConfig();
+    const session = {
+        mode: 'demo',
+        email: 'demo@smartgrow.local',
+        fullName: 'Pengguna Demo',
+        deviceId: cfg.deviceId || 'SG-LITE-001',
+        signedInAt: new Date().toISOString()
+    };
+    saveMobileAuthSession(session, false);
+    enterAuthenticatedMobileApp(session);
+}
+
+function getAccountInitials(fullName, email) {
+    const src = String(fullName || '').trim() || String(email || '').split('@')[0] || 'SG';
+    const parts = src.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return src.slice(0, 2).toUpperCase();
+}
+
+function renderMobileAccountUI(session) {
+    const strip = document.getElementById('mobileAccountStrip');
+    const settingsSec = document.getElementById('mobileAccountSection');
+    if (!session) {
+        if (strip) strip.classList.add('d-none');
+        if (settingsSec) settingsSec.classList.add('d-none');
+        return;
+    }
+
+    const mode = String(session.mode || 'local_registered');
+    const isDemo = mode === 'demo';
+    const isCloud = mode === 'supabase_email';
+    const displayName = String(session.fullName || '').trim() || (isDemo ? 'Pengguna Demo' : String(session.email || 'Pengguna').split('@')[0]);
+    const displayEmail = String(session.email || (isDemo ? 'Akses simulasi tanpa akun' : '-'));
+    const initials = isDemo ? 'DM' : getAccountInitials(displayName, displayEmail);
+
+    const modeShortLabel = isDemo ? 'Mode Demo' : (isCloud ? 'Akun Cloud' : 'Akun Lokal');
+    const modeLongLabel = isDemo
+        ? 'Mode Demo (Tanpa Akun)'
+        : (isCloud ? 'Terverifikasi Supabase Cloud' : 'Akun Terdaftar (Mode Lokal)');
+
+    if (strip) {
+        strip.classList.remove('d-none');
+        const av = document.getElementById('berandaAccountAvatar');
+        const nm = document.getElementById('berandaAccountName');
+        const em = document.getElementById('berandaAccountEmail');
+        const md = document.getElementById('berandaAccountModeBadge');
+        if (av) {
+            av.textContent = initials;
+            av.classList.toggle('is-demo', isDemo);
+        }
+        if (nm) nm.textContent = isDemo ? 'Mode Demo SmartGrow' : `Halo, ${displayName}`;
+        if (em) em.textContent = displayEmail;
+        if (md) {
+            md.textContent = modeShortLabel;
+            md.classList.toggle('is-demo', isDemo);
+        }
+    }
+
+    if (settingsSec) {
+        settingsSec.classList.remove('d-none');
+        const av = document.getElementById('settingsAccountAvatar');
+        const nm = document.getElementById('settingsAccountName');
+        const em = document.getElementById('settingsAccountEmail');
+        const mt = document.getElementById('settingsAccountMeta');
+        const pill = document.getElementById('settingsAccountModePill');
+        const btnLogin = document.getElementById('btnSwitchToLogin');
+        const btnLogoutText = document.getElementById('btnLogoutAccountText');
+
+        if (av) {
+            av.textContent = initials;
+            av.classList.toggle('is-demo', isDemo);
+        }
+        if (nm) nm.textContent = displayName;
+        if (em) em.textContent = displayEmail;
+        if (mt) mt.textContent = modeLongLabel;
+        if (pill) {
+            pill.textContent = modeShortLabel;
+            pill.className = `section-pill-badge flex-shrink-0 ${isDemo ? 'tone-pill-warning' : 'tone-pill-success'}`;
+        }
+        if (btnLogin) btnLogin.classList.toggle('d-none', !isDemo);
+        if (btnLogoutText) btnLogoutText.textContent = isDemo ? 'Keluar Mode Demo' : 'Keluar dari Akun';
+    }
+}
+
+function openAccountSettingsCard() {
+    switchScreen('screen-settings');
+    setActiveNav('nav-pengaturan');
+}
+
+function goToLoginPage() {
+    if (shouldUseEmbeddedApkAuth()) {
+        showEmbeddedAuthScreen('login');
+        return;
+    }
+    window.location.href = resolveLoginPageUrl();
+}
+
+async function logoutSmartGrowAccount() {
+    const session = getActiveAuthSession();
+    const cfg = getConfig();
+
+    if (session && session.accessToken && cfg && cfg.supabaseUrl && cfg.supabaseKey) {
+        try {
+            const url = String(cfg.supabaseUrl).replace(/\/+$/, '') + '/auth/v1/logout';
+            await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'apikey': cfg.supabaseKey,
+                    'Authorization': `Bearer ${session.accessToken}`
+                }
+            });
+        } catch (e) {}
+    }
+
+    try { window.localStorage.removeItem(SMARTGROW_AUTH_SESSION_KEY); } catch (e) {}
+    try { window.sessionStorage.removeItem(SMARTGROW_AUTH_SESSION_KEY); } catch (e) {}
+
+    if (shouldUseEmbeddedApkAuth()) {
+        renderMobileAccountUI(null);
+        showEmbeddedAuthScreen('login');
+        return;
+    }
+
+    window.location.replace(resolveLoginPageUrl());
+}
+
+// Jalankan guard secepat mungkin sebelum render penuh di web
+const _smartgrowAuthAllowed = enforceMobileWebAuthGuard();
+
 function registerSmartGrowServiceWorker() {
     const cfg = getConfig();
     if (!('serviceWorker' in navigator)) return;
@@ -2649,7 +3296,13 @@ function registerSmartGrowServiceWorker() {
     });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function bootMobileDashboardOnce() {
+    if (mobileAppBooted) {
+        fetchLiveTelemetry(true);
+        return;
+    }
+    mobileAppBooted = true;
+
     const cached = loadTelemetryCache();
     if (window.SMARTGROW_INITIAL_DATA && window.SMARTGROW_INITIAL_DATA.has_data) {
         renderTelemetryAndThresholds(window.SMARTGROW_INITIAL_DATA);
@@ -2662,17 +3315,31 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchLiveTelemetry(false).finally(() => {
         scheduleNextPoll(currentPollIntervalMs);
     });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (!_smartgrowAuthAllowed) return;
+
+    const activeSession = getActiveAuthSession();
+    if (shouldUseEmbeddedApkAuth() && SMARTGROW_REQUIRE_AUTH && (!activeSession || isPreviewApkAuthParam())) {
+        if (!activeSession || isPreviewApkAuthParam()) {
+            showEmbeddedAuthScreen('login');
+        }
+    } else {
+        renderMobileAccountUI(activeSession);
+        bootMobileDashboardOnce();
+    }
 
     window.addEventListener('online', () => {
         consecutiveFailures = 0;
-        fetchLiveTelemetry(true);
+        if (mobileAppBooted) fetchLiveTelemetry(true);
     });
     window.addEventListener('offline', () => {
         consecutiveFailures = OFFLINE_FAILURE_THRESHOLD;
         markConnectionFailure();
     });
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
+        if (!document.hidden && mobileAppBooted) {
             fetchLiveTelemetry(false);
         }
     });

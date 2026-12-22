@@ -156,6 +156,7 @@ $defaultVars = [
     'daily_logs'     => [],
 ];
 
+$authHtml       = renderPartialFile($viewsDir . '/menus/auth.php', $defaultVars);
 $berandaHtml    = renderPartialFile($viewsDir . '/menus/beranda.php', $defaultVars);
 $riwayatHtml    = renderPartialFile($viewsDir . '/menus/riwayat.php', $defaultVars);
 $kontrolHtml    = renderPartialFile($viewsDir . '/menus/kontrol.php', $defaultVars);
@@ -171,6 +172,7 @@ $mobileConfigJson = json_encode([
     'presetDeleteUrl' => '',
     'plantingUrl'     => '',
     'controlUrl'      => '',
+    'loginUrl'        => '',
     'swUrl'           => './sw.js',
     'supabaseUrl'     => $supabaseUrl,
     'supabaseKey'     => $supabaseKey,
@@ -202,6 +204,10 @@ $indexHtml = <<<HTML
 
 <body>
     <div class="pwa-shell">
+        <div id="screen-auth" class="screen-pane d-none">
+            {$authHtml}
+        </div>
+
         <div id="screen-dashboard" class="screen-pane">
             {$berandaHtml}
             {$riwayatHtml}
@@ -251,12 +257,41 @@ $landingVars = [
     'apk_updated' => '__APK_UPDATED__',
     'apk_url'     => '__APK_URL__',
     'mobile_url'  => '__MOBILE_URL__',
+    'login_url'   => '__LOGIN_URL__',
     'apk_error'   => null,
 ];
 $landingTemplateHtml = renderPartialFile($viewsDir . '/website/landing.php', $landingVars);
 $landingTemplateHtml = str_replace('./assets/', '/assets/', $landingTemplateHtml);
 $landingTemplateHtml = str_replace('&copy; ' . date('Y') . ' ', '&copy; __YEAR__ ', $landingTemplateHtml);
 file_put_contents($webTemplatesDir . DIRECTORY_SEPARATOR . 'landing.template.html', $landingTemplateHtml);
+
+$loginVars = [
+    'page_title'   => 'Masuk & Daftar — SmartGrow Hidroponik Pintar',
+    'home_url'     => '/',
+    'mobile_url'   => '__MOBILE_URL__',
+    'apk_url'      => '__APK_URL__',
+    'initial_tab'  => 'login',
+    'device_id'    => '__DEVICE_ID__',
+    'supabase_url' => '',
+    'supabase_key' => '',
+];
+$loginTemplateHtml = renderPartialFile($viewsDir . '/website/login.php', $loginVars);
+$loginTemplateHtml = str_replace('./assets/', '/assets/', $loginTemplateHtml);
+$loginTemplateHtml = str_replace('&copy; ' . date('Y') . ' ', '&copy; __YEAR__ ', $loginTemplateHtml);
+$loginConfigSnippet = json_encode([
+    'homeUrl'         => '/',
+    'mobileUrl'       => '__MOBILE_URL__',
+    'initialTab'      => 'login',
+    'defaultDeviceId' => '__DEVICE_ID__',
+    'supabaseUrl'     => '',
+    'supabaseKey'     => '',
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+$loginTemplateHtml = str_replace(
+    "window.SMARTGROW_AUTH_CONFIG = {$loginConfigSnippet};",
+    'window.SMARTGROW_AUTH_CONFIG = __SMARTGROW_AUTH_CONFIG_JSON__;',
+    $loginTemplateHtml
+);
+file_put_contents($webTemplatesDir . DIRECTORY_SEPARATOR . 'login.template.html', $loginTemplateHtml);
 
 echo "Mobile bundle berhasil dibuat di: {$outDir}\n";
 echo "Template Vercel berhasil diekspor ke: {$webTemplatesDir}\n";

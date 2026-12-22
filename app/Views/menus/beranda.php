@@ -84,6 +84,18 @@
 </header>
 
 <div class="app-content-pad pt-3">
+    <!-- Strip Info Akun Aktif (Muncul otomatis saat pengguna sudah login / Mode Demo) -->
+    <div id="mobileAccountStrip" class="mobile-account-strip d-none mb-3" role="region" aria-label="Akun aktif">
+        <button type="button" class="mobile-account-strip-btn" onclick="openAccountSettingsCard()" aria-label="Lihat info akun dan tombol keluar">
+            <span class="mobile-account-avatar" id="berandaAccountAvatar" aria-hidden="true">SG</span>
+            <span class="min-w-0 text-start">
+                <span class="mobile-account-greeting text-truncate d-block" id="berandaAccountName">Halo, Pengguna</span>
+                <span class="mobile-account-email text-truncate d-block" id="berandaAccountEmail">-</span>
+            </span>
+        </button>
+        <span class="mobile-account-mode-pill flex-shrink-0" id="berandaAccountModeBadge">Akun</span>
+    </div>
+
     <!-- Banner Peringatan Kondisi Kebun -->
     <div id="extremeAlertBanner" class="alert-extreme-banner mb-3 <?= empty($activeAlerts) ? 'd-none' : '' ?>"
         role="alert">
