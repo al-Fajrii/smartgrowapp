@@ -2638,6 +2638,175 @@ function handleBottomNav(menu) {
     }
 }
 
+/* ==========================================================================
+   INTEGRASI SESI LOGIN, AUTH GUARD WEB, & LOGOUT
+   Catatan: Ubah SMARTGROW_REQUIRE_WEB_AUTH ke false jika tidak ingin mengunci /mobile
+   ========================================================================== */
+const SMARTGROW_REQUIRE_WEB_AUTH = true;
+const SMARTGROW_AUTH_SESSION_KEY = 'smartgrow_auth_session';
+
+function isRunningNativeCapacitor() {
+    return Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+}
+
+function getActiveAuthSession() {
+    const stores = [];
+    try { stores.push(window.localStorage); } catch (e) {}
+    try { stores.push(window.sessionStorage); } catch (e) {}
+
+    for (const store of stores) {
+        if (!store) continue;
+        try {
+            const raw = store.getItem(SMARTGROW_AUTH_SESSION_KEY);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && (parsed.email || parsed.mode)) {
+                return parsed;
+            }
+        } catch (e) {}
+    }
+    return null;
+}
+
+function resolveLoginPageUrl() {
+    const cfg = getConfig();
+    if (cfg && typeof cfg.loginUrl === 'string' && cfg.loginUrl.trim() !== '') {
+        return cfg.loginUrl.trim();
+    }
+    return '/login';
+}
+
+function enforceMobileWebAuthGuard() {
+    if (!SMARTGROW_REQUIRE_WEB_AUTH) return true;
+    if (isRunningNativeCapacitor()) return true;
+    const cfg = getConfig();
+    // Hanya aktif jika loginUrl memang tersedia (web / Vercel / CI4)
+    if (cfg && cfg.loginUrl === '') return true;
+
+    const session = getActiveAuthSession();
+    if (session) return true;
+
+    // Belum login: alihkan segera ke halaman login
+    const target = resolveLoginPageUrl();
+    if (document.documentElement) {
+        document.documentElement.style.visibility = 'hidden';
+    }
+    window.location.replace(target);
+    return false;
+}
+
+function getAccountInitials(fullName, email) {
+    const src = String(fullName || '').trim() || String(email || '').split('@')[0] || 'SG';
+    const parts = src.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return src.slice(0, 2).toUpperCase();
+}
+
+function renderMobileAccountUI(session) {
+    const strip = document.getElementById('mobileAccountStrip');
+    const settingsSec = document.getElementById('mobileAccountSection');
+    if (!session) {
+        if (strip) strip.classList.add('d-none');
+        if (settingsSec) settingsSec.classList.add('d-none');
+        return;
+    }
+
+    const mode = String(session.mode || 'local_registered');
+    const isDemo = mode === 'demo';
+    const isCloud = mode === 'supabase_email';
+    const displayName = String(session.fullName || '').trim() || (isDemo ? 'Pengguna Demo' : String(session.email || 'Pengguna').split('@')[0]);
+    const displayEmail = String(session.email || (isDemo ? 'Akses simulasi tanpa akun' : '-'));
+    const initials = isDemo ? 'DM' : getAccountInitials(displayName, displayEmail);
+
+    const modeShortLabel = isDemo ? 'Mode Demo' : (isCloud ? 'Akun Cloud' : 'Akun Lokal');
+    const modeLongLabel = isDemo
+        ? 'Mode Demo (Tanpa Akun)'
+        : (isCloud ? 'Terverifikasi Supabase Cloud' : 'Akun Terdaftar (Mode Lokal)');
+
+    // 1. Strip ringkas di Beranda
+    if (strip) {
+        strip.classList.remove('d-none');
+        const av = document.getElementById('berandaAccountAvatar');
+        const nm = document.getElementById('berandaAccountName');
+        const em = document.getElementById('berandaAccountEmail');
+        const md = document.getElementById('berandaAccountModeBadge');
+        if (av) {
+            av.textContent = initials;
+            av.classList.toggle('is-demo', isDemo);
+        }
+        if (nm) nm.textContent = isDemo ? 'Mode Demo SmartGrow' : `Halo, ${displayName}`;
+        if (em) em.textContent = displayEmail;
+        if (md) {
+            md.textContent = modeShortLabel;
+            md.classList.toggle('is-demo', isDemo);
+        }
+    }
+
+    // 2. Kartu Akun & Tombol Keluar di Pengaturan
+    if (settingsSec) {
+        settingsSec.classList.remove('d-none');
+        const av = document.getElementById('settingsAccountAvatar');
+        const nm = document.getElementById('settingsAccountName');
+        const em = document.getElementById('settingsAccountEmail');
+        const mt = document.getElementById('settingsAccountMeta');
+        const pill = document.getElementById('settingsAccountModePill');
+        const btnLogin = document.getElementById('btnSwitchToLogin');
+        const btnLogoutText = document.getElementById('btnLogoutAccountText');
+
+        if (av) {
+            av.textContent = initials;
+            av.classList.toggle('is-demo', isDemo);
+        }
+        if (nm) nm.textContent = displayName;
+        if (em) em.textContent = displayEmail;
+        if (mt) mt.textContent = modeLongLabel;
+        if (pill) {
+            pill.textContent = modeShortLabel;
+            pill.className = `section-pill-badge flex-shrink-0 ${isDemo ? 'tone-pill-warning' : 'tone-pill-success'}`;
+        }
+        if (btnLogin) btnLogin.classList.toggle('d-none', !isDemo);
+        if (btnLogoutText) btnLogoutText.textContent = isDemo ? 'Keluar Mode Demo' : 'Keluar dari Akun';
+    }
+}
+
+function openAccountSettingsCard() {
+    switchScreen('screen-settings');
+    setActiveNav('nav-pengaturan');
+}
+
+function goToLoginPage() {
+    window.location.href = resolveLoginPageUrl();
+}
+
+async function logoutSmartGrowAccount() {
+    const session = getActiveAuthSession();
+    const cfg = getConfig();
+
+    // Logout best-effort ke Supabase Auth jika ada accessToken aktif
+    if (session && session.accessToken && cfg && cfg.supabaseUrl && cfg.supabaseKey) {
+        try {
+            const url = String(cfg.supabaseUrl).replace(/\/+$/, '') + '/auth/v1/logout';
+            await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'apikey': cfg.supabaseKey,
+                    'Authorization': `Bearer ${session.accessToken}`
+                }
+            });
+        } catch (e) {}
+    }
+
+    try { window.localStorage.removeItem(SMARTGROW_AUTH_SESSION_KEY); } catch (e) {}
+    try { window.sessionStorage.removeItem(SMARTGROW_AUTH_SESSION_KEY); } catch (e) {}
+
+    window.location.replace(resolveLoginPageUrl());
+}
+
+// Jalankan guard secepat mungkin sebelum render penuh di web
+const _smartgrowAuthAllowed = enforceMobileWebAuthGuard();
+
 function registerSmartGrowServiceWorker() {
     const cfg = getConfig();
     if (!('serviceWorker' in navigator)) return;
@@ -2650,6 +2819,9 @@ function registerSmartGrowServiceWorker() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (!_smartgrowAuthAllowed) return;
+    renderMobileAccountUI(getActiveAuthSession());
+
     const cached = loadTelemetryCache();
     if (window.SMARTGROW_INITIAL_DATA && window.SMARTGROW_INITIAL_DATA.has_data) {
         renderTelemetryAndThresholds(window.SMARTGROW_INITIAL_DATA);

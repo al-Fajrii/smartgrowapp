@@ -166,6 +166,7 @@ const mobileConfig = {
     presetDeleteUrl: '',
     plantingUrl: '',
     controlUrl: '',
+    loginUrl: '/login',
     swUrl: './sw.js',
     supabaseUrl: env('SUPABASE_URL', ''),
     supabaseKey: env('SUPABASE_PUBLISHABLE_KEY', ''),

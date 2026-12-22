@@ -51,6 +51,7 @@
             presetDeleteUrl: <?= json_encode(site_url('api/preset/delete')) ?>,
             plantingUrl: <?= json_encode(site_url('api/planting')) ?>,
             controlUrl: <?= json_encode(site_url('api/control')) ?>,
+            loginUrl: <?= json_encode(site_url('login')) ?>,
             swUrl: <?= json_encode(base_url('sw.js')) ?>,
             supabaseUrl: <?= json_encode((string) env('SUPABASE_URL', '')) ?>,
             supabaseKey: <?= json_encode((string) env('SUPABASE_PUBLISHABLE_KEY', '')) ?>,

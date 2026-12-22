@@ -171,6 +171,7 @@ $mobileConfigJson = json_encode([
     'presetDeleteUrl' => '',
     'plantingUrl'     => '',
     'controlUrl'      => '',
+    'loginUrl'        => '',
     'swUrl'           => './sw.js',
     'supabaseUrl'     => $supabaseUrl,
     'supabaseKey'     => $supabaseKey,
