@@ -156,6 +156,7 @@ $defaultVars = [
     'daily_logs'     => [],
 ];
 
+$authHtml       = renderPartialFile($viewsDir . '/menus/auth.php', $defaultVars);
 $berandaHtml    = renderPartialFile($viewsDir . '/menus/beranda.php', $defaultVars);
 $riwayatHtml    = renderPartialFile($viewsDir . '/menus/riwayat.php', $defaultVars);
 $kontrolHtml    = renderPartialFile($viewsDir . '/menus/kontrol.php', $defaultVars);
@@ -203,6 +204,10 @@ $indexHtml = <<<HTML
 
 <body>
     <div class="pwa-shell">
+        <div id="screen-auth" class="screen-pane d-none">
+            {$authHtml}
+        </div>
+
         <div id="screen-dashboard" class="screen-pane">
             {$berandaHtml}
             {$riwayatHtml}
