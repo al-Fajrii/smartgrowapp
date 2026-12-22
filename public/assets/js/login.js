@@ -278,7 +278,7 @@
     function validatePasswordValue(raw) {
         var value = String(raw || '');
         if (!value.trim()) return 'Kata sandi wajib diisi.';
-        if (value.length < 6) return 'Kata sandi minimal 6 karakter.';
+        if (value.length < 8) return 'Kata sandi minimal 8 karakter.';
         return '';
     }
 
@@ -522,8 +522,8 @@
                         : 'Pendaftaran akun gagal. Silakan periksa data Anda.';
                     if (/already registered|user already exists/i.test(msg)) {
                         msg = 'Email ini sudah terdaftar. Silakan masuk melalui tab Masuk.';
-                    } else if (/password/i.test(msg) && /weak|short|6/i.test(msg)) {
-                        msg = 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter yang lebih kuat.';
+                    } else if (/password/i.test(msg) && /weak|short|6|8/i.test(msg)) {
+                        msg = 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter yang lebih kuat.';
                     }
                     showErrorSummary('Gagal membuat akun SmartGrow', [{ inputId: 'registerEmail', message: msg }]);
                     return;

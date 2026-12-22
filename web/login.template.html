@@ -219,7 +219,7 @@
                                             <span class="sg-input-icon" aria-hidden="true"><i class="bi bi-lock"></i></span>
                                             <input type="password" id="registerPassword" name="password" class="sg-input has-trailing"
                                                 autocomplete="new-password"
-                                                placeholder="Minimal 6 karakter"
+                                                placeholder="Minimal 8 karakter"
                                                 aria-describedby="registerPasswordHint registerPasswordError" required>
                                             <button type="button" class="sg-password-toggle"
                                                 onclick="toggleSecretVisibility('registerPassword', this, 'kata sandi')"
@@ -228,7 +228,7 @@
                                             </button>
                                         </div>
                                         <div id="registerPasswordHint" class="sg-field-hint">
-                                            Gunakan minimal 6 karakter (kombinasi huruf dan angka lebih disarankan).
+                                            Gunakan minimal 8 karakter (kombinasi huruf dan angka lebih disarankan).
                                         </div>
                                         <div id="registerPasswordError" class="sg-field-error d-none" aria-live="polite"></div>
                                     </div>
