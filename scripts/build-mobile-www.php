@@ -260,10 +260,11 @@ $landingTemplateHtml = str_replace('&copy; ' . date('Y') . ' ', '&copy; __YEAR__
 file_put_contents($webTemplatesDir . DIRECTORY_SEPARATOR . 'landing.template.html', $landingTemplateHtml);
 
 $loginVars = [
-    'page_title'   => 'Masuk — SmartGrow Hidroponik Pintar',
+    'page_title'   => 'Masuk & Daftar — SmartGrow Hidroponik Pintar',
     'home_url'     => '/',
     'mobile_url'   => '__MOBILE_URL__',
     'apk_url'      => '__APK_URL__',
+    'initial_tab'  => 'login',
     'device_id'    => '__DEVICE_ID__',
     'supabase_url' => '',
     'supabase_key' => '',
@@ -274,6 +275,7 @@ $loginTemplateHtml = str_replace('&copy; ' . date('Y') . ' ', '&copy; __YEAR__ '
 $loginConfigSnippet = json_encode([
     'homeUrl'         => '/',
     'mobileUrl'       => '__MOBILE_URL__',
+    'initialTab'      => 'login',
     'defaultDeviceId' => '__DEVICE_ID__',
     'supabaseUrl'     => '',
     'supabaseKey'     => '',

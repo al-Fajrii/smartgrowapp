@@ -1,11 +1,12 @@
 /**
- * SMARTGROW — Interaksi & Validasi Halaman Login
+ * SMARTGROW — Interaksi & Validasi Halaman Masuk & Daftar Akun
  * Mendukung:
  * - Sinkronisasi tema terang/gelap dengan website utama
- * - Tab Akun Email & ID Perangkat (keyboard ArrowLeft/ArrowRight)
+ * - Tab Masuk & Daftar Akun (keyboard ArrowLeft/ArrowRight + deep link /register & ?mode=register)
  * - Validasi aksesibel (inline error + focusable error summary + clear-on-fix)
- * - Integrasi Supabase Auth (jika dikonfigurasi) & fallback sesi lokal/demo
- * - Dialog Lupa Kata Sandi dengan focus trap & Escape-to-close
+ * - Supabase Auth (/auth/v1/signup & /auth/v1/token) jika .env terkonfigurasi
+ * - Penyimpanan akun lokal (localStorage + SHA-256 hash) saat berjalan tanpa .env Supabase
+ * - Dialog Lupa Kata Sandi dengan focus management & Escape-to-close
  */
 (function () {
     'use strict';
@@ -13,12 +14,16 @@
     var authConfig = window.SMARTGROW_AUTH_CONFIG || {
         mobileUrl: '/mobile',
         homeUrl: '/',
+        initialTab: 'login',
         defaultDeviceId: 'SG-LITE-001',
         supabaseUrl: '',
         supabaseKey: ''
     };
 
-    var activeTab = 'email';
+    var LOCAL_USERS_KEY = 'smartgrow_local_users_v1';
+    var AUTH_SESSION_KEY = 'smartgrow_auth_session';
+
+    var activeTab = 'login';
     var isSubmitting = false;
     var lastModalTrigger = null;
 
@@ -36,6 +41,46 @@
         if (!url || !key) return false;
         if (url.indexOf('your_project_ref') !== -1 || key.indexOf('your_anon_public_key') !== -1) return false;
         return /^https?:\/\//i.test(url);
+    }
+
+    async function hashPasswordLocal(email, password) {
+        var raw = String(email).toLowerCase() + '::smartgrow::' + String(password);
+        try {
+            if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+                var data = new TextEncoder().encode(raw);
+                var digest = await window.crypto.subtle.digest('SHA-256', data);
+                return Array.from(new Uint8Array(digest))
+                    .map(function (b) { return b.toString(16).padStart(2, '0'); })
+                    .join('');
+            }
+        } catch (e) {}
+        // Fallback sederhana untuk konteks non-HTTPS lokal
+        var hash = 0;
+        for (var i = 0; i < raw.length; i++) {
+            hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+            hash |= 0;
+        }
+        return 'local_' + Math.abs(hash).toString(16);
+    }
+
+    function loadLocalUsers() {
+        try {
+            var raw = window.localStorage.getItem(LOCAL_USERS_KEY);
+            if (!raw) return [];
+            var parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveLocalUsers(users) {
+        try {
+            window.localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users));
+            return true;
+        } catch (e) {
+            return false;
+        }
     }
 
     /* =========================================================================
@@ -69,7 +114,7 @@
     };
 
     /* =========================================================================
-       2. TAB MODE MASUK (AKUN EMAIL / ID PERANGKAT)
+       2. TAB MODE AUTH (MASUK / DAFTAR AKUN)
        ========================================================================= */
     function clearFeedbackBanners() {
         var errBox = document.getElementById('authErrorSummary');
@@ -78,42 +123,58 @@
         if (okBox) okBox.classList.add('d-none');
     }
 
-    window.switchAuthTab = function (mode) {
-        activeTab = mode === 'device' ? 'device' : 'email';
-        var tabEmail = document.getElementById('tabAuthEmail');
-        var tabDevice = document.getElementById('tabAuthDevice');
-        var paneEmail = document.getElementById('paneAuthEmail');
-        var paneDevice = document.getElementById('paneAuthDevice');
+    window.switchAuthTab = function (mode, keepSuccessBanner) {
+        activeTab = mode === 'register' ? 'register' : 'login';
+        var tabLogin = document.getElementById('tabAuthLogin');
+        var tabRegister = document.getElementById('tabAuthRegister');
+        var paneLogin = document.getElementById('paneAuthLogin');
+        var paneRegister = document.getElementById('paneAuthRegister');
+        var heading = document.getElementById('authHeading');
+        var subheading = document.getElementById('authSubheading');
 
-        if (tabEmail) {
-            var isEmail = activeTab === 'email';
-            tabEmail.classList.toggle('active', isEmail);
-            tabEmail.setAttribute('aria-selected', isEmail ? 'true' : 'false');
-            tabEmail.setAttribute('tabindex', isEmail ? '0' : '-1');
-        }
-        if (tabDevice) {
-            var isDevice = activeTab === 'device';
-            tabDevice.classList.toggle('active', isDevice);
-            tabDevice.setAttribute('aria-selected', isDevice ? 'true' : 'false');
-            tabDevice.setAttribute('tabindex', isDevice ? '0' : '-1');
-        }
-        if (paneEmail) paneEmail.classList.toggle('d-none', activeTab !== 'email');
-        if (paneDevice) paneDevice.classList.toggle('d-none', activeTab !== 'device');
+        var isLogin = activeTab === 'login';
 
-        clearFeedbackBanners();
+        if (tabLogin) {
+            tabLogin.classList.toggle('active', isLogin);
+            tabLogin.setAttribute('aria-selected', isLogin ? 'true' : 'false');
+            tabLogin.setAttribute('tabindex', isLogin ? '0' : '-1');
+        }
+        if (tabRegister) {
+            tabRegister.classList.toggle('active', !isLogin);
+            tabRegister.setAttribute('aria-selected', !isLogin ? 'true' : 'false');
+            tabRegister.setAttribute('tabindex', !isLogin ? '0' : '-1');
+        }
+        if (paneLogin) paneLogin.classList.toggle('d-none', !isLogin);
+        if (paneRegister) paneRegister.classList.toggle('d-none', isLogin);
+
+        if (heading) {
+            heading.textContent = isLogin ? 'Masuk ke SmartGrow' : 'Daftar Akun SmartGrow';
+        }
+        if (subheading) {
+            subheading.textContent = isLogin
+                ? 'Kelola sensor suhu udara, kelembaban media, dan otomasi pompa kebun Anda dari mana saja.'
+                : 'Buat akun baru untuk menyimpan profil kebun dan menyinkronkan perangkat ESP32 Anda ke Cloud.';
+        }
+
+        var errBox = document.getElementById('authErrorSummary');
+        if (errBox) errBox.classList.add('d-none');
+        if (!keepSuccessBanner) {
+            var okBox = document.getElementById('authSuccessBanner');
+            if (okBox) okBox.classList.add('d-none');
+        }
     };
 
     window.handleAuthTabKeydown = function (event) {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault();
-        var next = activeTab === 'email' ? 'device' : 'email';
+        var next = activeTab === 'login' ? 'register' : 'login';
         window.switchAuthTab(next);
-        var nextEl = document.getElementById(next === 'email' ? 'tabAuthEmail' : 'tabAuthDevice');
+        var nextEl = document.getElementById(next === 'login' ? 'tabAuthLogin' : 'tabAuthRegister');
         if (nextEl) nextEl.focus();
     };
 
     /* =========================================================================
-       3. SHOW / HIDE PASSWORD & TOKEN
+       3. SHOW / HIDE PASSWORD
        ========================================================================= */
     window.toggleSecretVisibility = function (inputId, btnEl, labelName) {
         var input = document.getElementById(inputId);
@@ -128,6 +189,15 @@
     /* =========================================================================
        4. VALIDASI AKSESIBEL (INLINE + FOCUSABLE SUMMARY + CLEAR ON FIX)
        ========================================================================= */
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function setFieldError(inputId, errorId, message) {
         var input = document.getElementById(inputId);
         var errEl = document.getElementById(errorId);
@@ -142,15 +212,6 @@
             errEl.textContent = '';
             errEl.classList.add('d-none');
         }
-    }
-
-    function escapeHtml(str) {
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
     }
 
     function showErrorSummary(title, errors) {
@@ -198,6 +259,13 @@
         if (okBox) okBox.classList.remove('d-none');
     }
 
+    function validateNameValue(raw) {
+        var value = String(raw || '').trim();
+        if (!value) return 'Nama lengkap wajib diisi.';
+        if (value.length < 2) return 'Nama lengkap minimal 2 karakter.';
+        return '';
+    }
+
     function validateEmailValue(raw) {
         var value = String(raw || '').trim();
         if (!value) return 'Alamat email wajib diisi.';
@@ -214,19 +282,21 @@
         return '';
     }
 
-    function validateDeviceIdValue(raw) {
-        var value = String(raw || '').trim();
-        if (!value) return 'ID perangkat ESP32 wajib diisi (contoh: SG-LITE-001).';
-        if (!/^[A-Za-z0-9_-]{3,40}$/.test(value)) {
-            return 'ID perangkat hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).';
-        }
+    function validateConfirmPasswordValue(rawConfirm) {
+        var passEl = document.getElementById('registerPassword');
+        var passVal = passEl ? passEl.value : '';
+        var confirmVal = String(rawConfirm || '');
+        if (!confirmVal.trim()) return 'Konfirmasi kata sandi wajib diisi.';
+        if (confirmVal !== passVal) return 'Konfirmasi kata sandi tidak sama dengan kata sandi di atas.';
         return '';
     }
 
-    function validateDeviceTokenValue(raw) {
+    function validateOptionalDeviceId(raw) {
         var value = String(raw || '').trim();
-        if (!value) return 'Token perangkat wajib diisi.';
-        if (value.length < 8) return 'Token perangkat minimal 8 karakter sesuai keamanan RLS Supabase.';
+        if (!value) return '';
+        if (!/^[A-Za-z0-9_-]{3,40}$/.test(value)) {
+            return 'ID perangkat hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).';
+        }
         return '';
     }
 
@@ -246,17 +316,17 @@
         var store = getStorage(remember);
         if (store) {
             try {
-                store.setItem('smartgrow_auth_session', JSON.stringify(sessionData));
+                store.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionData));
             } catch (e) {}
         }
         showSuccessBanner(successMessage);
         setTimeout(function () {
             window.location.href = authConfig.mobileUrl || '/mobile';
-        }, 700);
+        }, 750);
     }
 
     /* =========================================================================
-       5. SUBMIT LOGIN EMAIL
+       5. SUBMIT LOGIN (MASUK)
        ========================================================================= */
     async function handleEmailFormSubmit(event) {
         event.preventDefault();
@@ -268,7 +338,7 @@
         var passEl = document.getElementById('loginPassword');
         var rememberEl = document.getElementById('rememberEmail');
 
-        var emailVal = emailEl ? emailEl.value.trim() : '';
+        var emailVal = emailEl ? emailEl.value.trim().toLowerCase() : '';
         var passVal = passEl ? passEl.value : '';
         var remember = rememberEl ? Boolean(rememberEl.checked) : true;
 
@@ -318,30 +388,56 @@
                 if (!resp.ok) {
                     var msg = (payload && (payload.error_description || payload.msg || payload.message))
                         ? String(payload.error_description || payload.msg || payload.message)
-                        : 'Email atau kata sandi tidak cocok. Periksa kembali lalu coba lagi.';
+                        : 'Email atau kata sandi tidak cocok.';
                     if (/invalid login credentials/i.test(msg)) {
-                        msg = 'Email atau kata sandi tidak sesuai. Pastikan akun sudah terdaftar di Supabase Auth atau gunakan Mode Demo.';
+                        msg = 'Email atau kata sandi tidak sesuai. Jika belum punya akun, daftar dulu di tab Daftar Akun.';
+                    } else if (/email not confirmed/i.test(msg)) {
+                        msg = 'Email Anda belum diverifikasi. Silakan buka kotak masuk email Anda untuk konfirmasi akun.';
                     }
                     showErrorSummary('Gagal masuk ke akun SmartGrow', [{ inputId: 'loginEmail', message: msg }]);
                     return;
                 }
 
+                var userMeta = (payload.user && payload.user.user_metadata) ? payload.user.user_metadata : {};
                 saveSessionAndRedirect({
                     mode: 'supabase_email',
                     email: emailVal,
+                    fullName: userMeta.full_name || '',
+                    deviceId: userMeta.device_id || authConfig.defaultDeviceId || 'SG-LITE-001',
                     accessToken: payload.access_token || '',
                     signedInAt: new Date().toISOString()
                 }, remember, 'Berhasil masuk! Mengarahkan ke dashboard pemantauan kebun...');
                 return;
             }
 
-            // Mode pratinjau lokal ketika Supabase Auth belum dihubungkan di .env
+            // Mode lokal: cek terhadap akun yang sudah didaftarkan di browser ini
+            var localUsers = loadLocalUsers();
+            var matched = localUsers.find(function (u) {
+                return u && String(u.email || '').toLowerCase() === emailVal;
+            });
+
+            if (!matched) {
+                showErrorSummary('Akun belum terdaftar', [
+                    { inputId: 'loginEmail', message: 'Email ' + emailVal + ' belum terdaftar. Silakan buat akun terlebih dahulu di tab Daftar Akun.' }
+                ]);
+                return;
+            }
+
+            var suppliedHash = await hashPasswordLocal(emailVal, passVal);
+            if (matched.passwordHash !== suppliedHash) {
+                showErrorSummary('Kata sandi tidak sesuai', [
+                    { inputId: 'loginPassword', message: 'Kata sandi yang Anda masukkan salah. Periksa kembali lalu coba lagi.' }
+                ]);
+                return;
+            }
+
             saveSessionAndRedirect({
-                mode: 'local_preview',
-                email: emailVal,
-                deviceId: authConfig.defaultDeviceId || 'SG-LITE-001',
+                mode: 'local_registered',
+                email: matched.email,
+                fullName: matched.fullName || '',
+                deviceId: matched.deviceId || authConfig.defaultDeviceId || 'SG-LITE-001',
                 signedInAt: new Date().toISOString()
-            }, remember, 'Sesi lokal berhasil dibuat untuk ' + emailVal + '. Membuka aplikasi SmartGrow...');
+            }, remember, 'Selamat datang kembali, ' + (matched.fullName || matched.email) + '! Membuka SmartGrow...');
         } catch (err) {
             showErrorSummary('Koneksi ke server sedang terganggu', [
                 { message: 'Tidak dapat menghubungi layanan autentikasi. Periksa koneksi internet Anda atau coba Mode Demo.' }
@@ -353,58 +449,159 @@
     }
 
     /* =========================================================================
-       6. SUBMIT LOGIN ID PERANGKAT (ESP32 + TOKEN RLS)
+       6. SUBMIT REGISTER (DAFTAR AKUN)
        ========================================================================= */
-    function handleDeviceFormSubmit(event) {
+    async function handleRegisterFormSubmit(event) {
         event.preventDefault();
         if (isSubmitting) return;
 
         clearFeedbackBanners();
 
-        var idEl = document.getElementById('loginDeviceId');
-        var tokenEl = document.getElementById('loginDeviceToken');
-        var rememberEl = document.getElementById('rememberDevice');
+        var nameEl = document.getElementById('registerName');
+        var emailEl = document.getElementById('registerEmail');
+        var passEl = document.getElementById('registerPassword');
+        var confirmEl = document.getElementById('registerPasswordConfirm');
+        var deviceEl = document.getElementById('registerDeviceId');
 
-        var deviceIdVal = idEl ? idEl.value.trim().toUpperCase() : '';
-        var tokenVal = tokenEl ? tokenEl.value.trim() : '';
-        var remember = rememberEl ? Boolean(rememberEl.checked) : true;
+        var nameVal = nameEl ? nameEl.value.trim() : '';
+        var emailVal = emailEl ? emailEl.value.trim().toLowerCase() : '';
+        var passVal = passEl ? passEl.value : '';
+        var confirmVal = confirmEl ? confirmEl.value : '';
+        var deviceVal = deviceEl ? deviceEl.value.trim().toUpperCase() : '';
 
-        if (idEl) idEl.value = deviceIdVal;
+        if (nameEl) nameEl.value = nameVal;
+        if (emailEl) emailEl.value = emailVal;
+        if (deviceEl && deviceVal) deviceEl.value = deviceVal;
 
-        var idErr = validateDeviceIdValue(deviceIdVal);
-        var tokenErr = validateDeviceTokenValue(tokenVal);
+        var nameErr = validateNameValue(nameVal);
+        var emailErr = validateEmailValue(emailVal);
+        var passErr = validatePasswordValue(passVal);
+        var confirmErr = validateConfirmPasswordValue(confirmVal);
+        var deviceErr = validateOptionalDeviceId(deviceVal);
 
-        setFieldError('loginDeviceId', 'loginDeviceIdError', idErr);
-        setFieldError('loginDeviceToken', 'loginDeviceTokenError', tokenErr);
+        setFieldError('registerName', 'registerNameError', nameErr);
+        setFieldError('registerEmail', 'registerEmailError', emailErr);
+        setFieldError('registerPassword', 'registerPasswordError', passErr);
+        setFieldError('registerPasswordConfirm', 'registerPasswordConfirmError', confirmErr);
+        setFieldError('registerDeviceId', 'registerDeviceIdError', deviceErr);
 
         var errors = [];
-        if (idErr) errors.push({ inputId: 'loginDeviceId', message: idErr });
-        if (tokenErr) errors.push({ inputId: 'loginDeviceToken', message: tokenErr });
+        if (nameErr) errors.push({ inputId: 'registerName', message: nameErr });
+        if (emailErr) errors.push({ inputId: 'registerEmail', message: emailErr });
+        if (passErr) errors.push({ inputId: 'registerPassword', message: passErr });
+        if (confirmErr) errors.push({ inputId: 'registerPasswordConfirm', message: confirmErr });
+        if (deviceErr) errors.push({ inputId: 'registerDeviceId', message: deviceErr });
 
         if (errors.length > 0) {
             if (errors.length === 1) {
                 var singleTarget = document.getElementById(errors[0].inputId);
                 if (singleTarget) singleTarget.focus();
             } else {
-                showErrorSummary('Periksa kembali data perangkat ESP32:', errors);
+                showErrorSummary('Periksa kembali formulir pendaftaran berikut:', errors);
             }
             return;
         }
 
+        var resolvedDeviceId = deviceVal || authConfig.defaultDeviceId || 'SG-LITE-001';
         isSubmitting = true;
-        var defaultBtnHtml = '<i class="bi bi-cpu" aria-hidden="true"></i><span>Hubungkan &amp; Masuk</span>';
-        setSubmitLoading('btnSubmitDevice', true, defaultBtnHtml, 'Menghubungkan perangkat...');
+        var defaultBtnHtml = '<i class="bi bi-person-plus" aria-hidden="true"></i><span>Buat Akun SmartGrow</span>';
+        setSubmitLoading('btnSubmitRegister', true, defaultBtnHtml, 'Mendaftarkan akun...');
 
         try {
+            if (hasLiveSupabaseConfig()) {
+                var endpoint = String(authConfig.supabaseUrl).replace(/\/+$/, '') + '/auth/v1/signup';
+                var resp = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': authConfig.supabaseKey
+                    },
+                    body: JSON.stringify({
+                        email: emailVal,
+                        password: passVal,
+                        data: {
+                            full_name: nameVal,
+                            device_id: resolvedDeviceId
+                        }
+                    })
+                });
+
+                var payload = {};
+                try {
+                    payload = await resp.json();
+                } catch (e) {}
+
+                if (!resp.ok) {
+                    var msg = (payload && (payload.error_description || payload.msg || payload.message))
+                        ? String(payload.error_description || payload.msg || payload.message)
+                        : 'Pendaftaran akun gagal. Silakan periksa data Anda.';
+                    if (/already registered|user already exists/i.test(msg)) {
+                        msg = 'Email ini sudah terdaftar. Silakan masuk melalui tab Masuk.';
+                    } else if (/password/i.test(msg) && /weak|short|6/i.test(msg)) {
+                        msg = 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter yang lebih kuat.';
+                    }
+                    showErrorSummary('Gagal membuat akun SmartGrow', [{ inputId: 'registerEmail', message: msg }]);
+                    return;
+                }
+
+                // Jika konfirmasi email dimatikan di Supabase, access_token langsung tersedia
+                if (payload && payload.access_token) {
+                    saveSessionAndRedirect({
+                        mode: 'supabase_email',
+                        email: emailVal,
+                        fullName: nameVal,
+                        deviceId: resolvedDeviceId,
+                        accessToken: payload.access_token,
+                        signedInAt: new Date().toISOString()
+                    }, true, 'Akun berhasil dibuat! Mengarahkan ke dashboard SmartGrow...');
+                    return;
+                }
+
+                // Jika Supabase meminta verifikasi email terlebih dahulu
+                var loginEmailInput = document.getElementById('loginEmail');
+                if (loginEmailInput) loginEmailInput.value = emailVal;
+                window.switchAuthTab('login', true);
+                showSuccessBanner('Pendaftaran berhasil! Silakan cek kotak masuk email ' + emailVal + ' untuk verifikasi akun sebelum masuk.');
+                return;
+            }
+
+            // Mode lokal (tanpa .env Supabase): simpan akun ke localStorage dengan hash SHA-256
+            var localUsers = loadLocalUsers();
+            var exists = localUsers.some(function (u) {
+                return u && String(u.email || '').toLowerCase() === emailVal;
+            });
+
+            if (exists) {
+                showErrorSummary('Email sudah digunakan', [
+                    { inputId: 'registerEmail', message: 'Email ' + emailVal + ' sudah terdaftar di browser ini. Silakan masuk lewat tab Masuk.' }
+                ]);
+                return;
+            }
+
+            var passwordHash = await hashPasswordLocal(emailVal, passVal);
+            localUsers.push({
+                fullName: nameVal,
+                email: emailVal,
+                deviceId: resolvedDeviceId,
+                passwordHash: passwordHash,
+                createdAt: new Date().toISOString()
+            });
+            saveLocalUsers(localUsers);
+
             saveSessionAndRedirect({
-                mode: 'device_token',
-                deviceId: deviceIdVal,
-                deviceToken: tokenVal,
+                mode: 'local_registered',
+                email: emailVal,
+                fullName: nameVal,
+                deviceId: resolvedDeviceId,
                 signedInAt: new Date().toISOString()
-            }, remember, 'Perangkat ' + deviceIdVal + ' tersimpan. Membuka pemantauan kebun...');
+            }, true, 'Akun ' + nameVal + ' berhasil didaftarkan (mode lokal)! Membuka SmartGrow...');
+        } catch (err) {
+            showErrorSummary('Koneksi ke server sedang terganggu', [
+                { message: 'Tidak dapat menghubungi layanan pendaftaran. Periksa koneksi internet Anda lalu coba lagi.' }
+            ]);
         } finally {
             isSubmitting = false;
-            setSubmitLoading('btnSubmitDevice', false, defaultBtnHtml, 'Menghubungkan perangkat...');
+            setSubmitLoading('btnSubmitRegister', false, defaultBtnHtml, 'Mendaftarkan akun...');
         }
     }
 
@@ -417,6 +614,7 @@
         saveSessionAndRedirect({
             mode: 'demo',
             email: 'demo@smartgrow.local',
+            fullName: 'Pengguna Demo',
             deviceId: authConfig.defaultDeviceId || 'SG-LITE-001',
             signedInAt: new Date().toISOString()
         }, false, 'Membuka SmartGrow dalam Mode Demo...');
@@ -463,7 +661,7 @@
         event.preventDefault();
         var input = document.getElementById('resetEmailInput');
         var feedback = document.getElementById('resetFeedbackBox');
-        var val = input ? input.value.trim() : '';
+        var val = input ? input.value.trim().toLowerCase() : '';
         if (input) input.value = val;
 
         var err = validateEmailValue(val);
@@ -506,19 +704,17 @@
     }
 
     /* =========================================================================
-       9. INISIALISASI EVENT LISTENER
+       9. INISIALISASI EVENT LISTENER & DEEP LINK TAB
        ========================================================================= */
     function bindFieldValidation(inputId, errorId, validatorFn) {
         var el = document.getElementById(inputId);
         if (!el) return;
 
-        // Validasi saat blur hanya jika user sudah mengisi sesuatu (no-premature-validation)
         el.addEventListener('blur', function () {
             if (el.value.trim() === '') return;
             setFieldError(inputId, errorId, validatorFn(el.value));
         });
 
-        // Clear-on-fix segera ketika field sedang menampilkan error
         el.addEventListener('input', function () {
             if (el.getAttribute('aria-invalid') === 'true') {
                 setFieldError(inputId, errorId, validatorFn(el.value));
@@ -526,25 +722,53 @@
         });
     }
 
+    function resolveInitialTab() {
+        if (authConfig.initialTab === 'register') return 'register';
+        try {
+            var path = String(window.location.pathname || '').toLowerCase().replace(/\/+$/, '');
+            if (path.endsWith('/register')) return 'register';
+            var params = new URLSearchParams(window.location.search || '');
+            if (params.get('mode') === 'register' || params.get('tab') === 'register') return 'register';
+            if (String(window.location.hash || '').toLowerCase() === '#register') return 'register';
+        } catch (e) {}
+        return 'login';
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         var savedTheme = document.documentElement.getAttribute('data-theme');
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         updateThemeUI(savedTheme || (prefersDark ? 'dark' : 'light'));
 
+        window.switchAuthTab(resolveInitialTab());
+
         var emailForm = document.getElementById('formEmailLogin');
         if (emailForm) emailForm.addEventListener('submit', handleEmailFormSubmit);
 
-        var deviceForm = document.getElementById('formDeviceLogin');
-        if (deviceForm) deviceForm.addEventListener('submit', handleDeviceFormSubmit);
+        var registerForm = document.getElementById('formEmailRegister');
+        if (registerForm) registerForm.addEventListener('submit', handleRegisterFormSubmit);
 
         var resetForm = document.getElementById('formResetPassword');
         if (resetForm) resetForm.addEventListener('submit', handleResetSubmit);
 
         bindFieldValidation('loginEmail', 'loginEmailError', validateEmailValue);
         bindFieldValidation('loginPassword', 'loginPasswordError', validatePasswordValue);
-        bindFieldValidation('loginDeviceId', 'loginDeviceIdError', validateDeviceIdValue);
-        bindFieldValidation('loginDeviceToken', 'loginDeviceTokenError', validateDeviceTokenValue);
+        bindFieldValidation('registerName', 'registerNameError', validateNameValue);
+        bindFieldValidation('registerEmail', 'registerEmailError', validateEmailValue);
+        bindFieldValidation('registerPassword', 'registerPasswordError', validatePasswordValue);
+        bindFieldValidation('registerPasswordConfirm', 'registerPasswordConfirmError', validateConfirmPasswordValue);
+        bindFieldValidation('registerDeviceId', 'registerDeviceIdError', validateOptionalDeviceId);
         bindFieldValidation('resetEmailInput', 'resetEmailError', validateEmailValue);
+
+        // Perbarui validasi konfirmasi sandi saat sandi utama berubah (jika sudah error)
+        var regPassEl = document.getElementById('registerPassword');
+        var regConfirmEl = document.getElementById('registerPasswordConfirm');
+        if (regPassEl && regConfirmEl) {
+            regPassEl.addEventListener('input', function () {
+                if (regConfirmEl.getAttribute('aria-invalid') === 'true') {
+                    setFieldError('registerPasswordConfirm', 'registerPasswordConfirmError', validateConfirmPasswordValue(regConfirmEl.value));
+                }
+            });
+        }
 
         // Tutup modal reset dengan Escape atau klik backdrop
         var modal = document.getElementById('resetPasswordModal');

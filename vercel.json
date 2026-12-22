@@ -17,6 +17,14 @@
       "destination": "/login/index.html"
     },
     {
+      "source": "/register",
+      "destination": "/register/index.html"
+    },
+    {
+      "source": "/register/",
+      "destination": "/register/index.html"
+    },
+    {
       "source": "/mobile",
       "destination": "/mobile/index.html"
     },

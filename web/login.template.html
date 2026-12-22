@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk — SmartGrow Hidroponik Pintar</title>
-    <meta name="description" content="Masuk ke dashboard pemantauan dan kontrol otomatis kebun hidroponik SmartGrow menggunakan akun email atau ID perangkat ESP32.">
+    <title>Masuk &amp; Daftar — SmartGrow Hidroponik Pintar</title>
+    <meta name="description" content="Masuk atau daftar akun SmartGrow untuk memantau suhu udara, kelembaban media tanam, dan otomasi pompa kebun hidroponik Anda.">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" id="metaThemeColor" content="#f5f3ec">
     <link rel="icon" type="image/png" href="/assets/icons/icon-192x192.png">
@@ -40,7 +40,7 @@
 </head>
 
 <body class="sg-auth-page">
-    <a href="#konten-login" class="skip-link">Lewati ke formulir masuk</a>
+    <a href="#konten-login" class="skip-link">Lewati ke formulir autentikasi</a>
 
     <!-- TOPBAR -->
     <header class="sg-navbar sticky-top">
@@ -70,35 +70,35 @@
         </div>
     </header>
 
-    <!-- MAIN CONTENT: SPLIT EDITORIAL + LOGIN FORM -->
+    <!-- MAIN CONTENT: SPLIT EDITORIAL + LOGIN / REGISTER FORM -->
     <main id="konten-login" class="sg-auth-main">
         <div class="sg-hero-pattern" aria-hidden="true"></div>
         <div class="container">
             <div class="sg-auth-shell">
                 <div class="row g-4 align-items-stretch">
-                    <!-- KARTU LOGIN (PRIORITAS UTAMA DI MOBILE: order-1, DESKTOP KANAN: order-lg-2) -->
+                    <!-- KARTU AUTH (PRIORITAS UTAMA DI MOBILE: order-1, DESKTOP KANAN: order-lg-2) -->
                     <div class="col-lg-6 order-1 order-lg-2">
-                        <section class="sg-auth-card" aria-labelledby="loginHeading">
+                        <section class="sg-auth-card" aria-labelledby="authHeading">
                             <div>
-                                <h1 id="loginHeading" class="sg-auth-card-title">Masuk ke SmartGrow</h1>
-                                <p class="sg-auth-card-sub">
+                                <h1 id="authHeading" class="sg-auth-card-title">Masuk ke SmartGrow</h1>
+                                <p id="authSubheading" class="sg-auth-card-sub">
                                     Kelola sensor suhu udara, kelembaban media, dan otomasi pompa kebun Anda dari mana saja.
                                 </p>
                             </div>
 
-                            <!-- Switcher Mode Masuk -->
-                            <div class="sg-auth-tabs" role="tablist" aria-label="Pilih metode masuk" onkeydown="handleAuthTabKeydown(event)">
-                                <button type="button" class="sg-auth-tab active" role="tab" id="tabAuthEmail"
-                                    aria-selected="true" aria-controls="paneAuthEmail" tabindex="0"
-                                    onclick="switchAuthTab('email')">
-                                    <i class="bi bi-envelope" aria-hidden="true"></i>
-                                    <span>Akun Email</span>
+                            <!-- Switcher Mode: Masuk / Daftar Akun -->
+                            <div class="sg-auth-tabs" role="tablist" aria-label="Pilih Masuk atau Daftar Akun" onkeydown="handleAuthTabKeydown(event)">
+                                <button type="button" class="sg-auth-tab active" role="tab" id="tabAuthLogin"
+                                    aria-selected="true" aria-controls="paneAuthLogin" tabindex="0"
+                                    onclick="switchAuthTab('login')">
+                                    <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                                    <span>Masuk</span>
                                 </button>
-                                <button type="button" class="sg-auth-tab" role="tab" id="tabAuthDevice"
-                                    aria-selected="false" aria-controls="paneAuthDevice" tabindex="-1"
-                                    onclick="switchAuthTab('device')">
-                                    <i class="bi bi-cpu" aria-hidden="true"></i>
-                                    <span>ID Perangkat</span>
+                                <button type="button" class="sg-auth-tab" role="tab" id="tabAuthRegister"
+                                    aria-selected="false" aria-controls="paneAuthRegister" tabindex="-1"
+                                    onclick="switchAuthTab('register')">
+                                    <i class="bi bi-person-plus" aria-hidden="true"></i>
+                                    <span>Daftar Akun</span>
                                 </button>
                             </div>
 
@@ -117,8 +117,8 @@
                                 <span id="authSuccessText">Berhasil masuk. Mengarahkan ke aplikasi...</span>
                             </div>
 
-                            <!-- TAB 1: LOGIN AKUN EMAIL -->
-                            <div id="paneAuthEmail" role="tabpanel" aria-labelledby="tabAuthEmail">
+                            <!-- TAB 1: MASUK (LOGIN) -->
+                            <div id="paneAuthLogin" role="tabpanel" aria-labelledby="tabAuthLogin">
                                 <form id="formEmailLogin" novalidate>
                                     <div class="sg-form-group">
                                         <div class="sg-form-label-row">
@@ -174,63 +174,109 @@
                                 </form>
                             </div>
 
-                            <!-- TAB 2: LOGIN ID PERANGKAT ESP32 -->
-                            <div id="paneAuthDevice" class="d-none" role="tabpanel" aria-labelledby="tabAuthDevice">
-                                <form id="formDeviceLogin" novalidate>
+                            <!-- TAB 2: DAFTAR AKUN (REGISTER) -->
+                            <div id="paneAuthRegister" class="d-none" role="tabpanel" aria-labelledby="tabAuthRegister">
+                                <form id="formEmailRegister" novalidate>
                                     <div class="sg-form-group">
                                         <div class="sg-form-label-row">
-                                            <label for="loginDeviceId" class="sg-form-label">
-                                                ID Perangkat ESP32 <span class="sg-required-mark" aria-hidden="true">*</span>
+                                            <label for="registerName" class="sg-form-label">
+                                                Nama Lengkap <span class="sg-required-mark" aria-hidden="true">*</span>
+                                            </label>
+                                        </div>
+                                        <div class="sg-input-wrap">
+                                            <span class="sg-input-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
+                                            <input type="text" id="registerName" name="full_name" class="sg-input"
+                                                autocomplete="name"
+                                                placeholder="Contoh: Syafiq Al Fajri"
+                                                aria-describedby="registerNameError" required>
+                                        </div>
+                                        <div id="registerNameError" class="sg-field-error d-none" aria-live="polite"></div>
+                                    </div>
+
+                                    <div class="sg-form-group">
+                                        <div class="sg-form-label-row">
+                                            <label for="registerEmail" class="sg-form-label">
+                                                Alamat Email <span class="sg-required-mark" aria-hidden="true">*</span>
+                                            </label>
+                                        </div>
+                                        <div class="sg-input-wrap">
+                                            <span class="sg-input-icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+                                            <input type="email" id="registerEmail" name="email" class="sg-input"
+                                                autocomplete="email" inputmode="email" spellcheck="false"
+                                                placeholder="nama@email.com"
+                                                aria-describedby="registerEmailError" required>
+                                        </div>
+                                        <div id="registerEmailError" class="sg-field-error d-none" aria-live="polite"></div>
+                                    </div>
+
+                                    <div class="sg-form-group">
+                                        <div class="sg-form-label-row">
+                                            <label for="registerPassword" class="sg-form-label">
+                                                Kata Sandi <span class="sg-required-mark" aria-hidden="true">*</span>
+                                            </label>
+                                        </div>
+                                        <div class="sg-input-wrap">
+                                            <span class="sg-input-icon" aria-hidden="true"><i class="bi bi-lock"></i></span>
+                                            <input type="password" id="registerPassword" name="password" class="sg-input has-trailing"
+                                                autocomplete="new-password"
+                                                placeholder="Minimal 6 karakter"
+                                                aria-describedby="registerPasswordHint registerPasswordError" required>
+                                            <button type="button" class="sg-password-toggle"
+                                                onclick="toggleSecretVisibility('registerPassword', this, 'kata sandi')"
+                                                aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                                <i class="bi bi-eye" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <div id="registerPasswordHint" class="sg-field-hint">
+                                            Gunakan minimal 6 karakter (kombinasi huruf dan angka lebih disarankan).
+                                        </div>
+                                        <div id="registerPasswordError" class="sg-field-error d-none" aria-live="polite"></div>
+                                    </div>
+
+                                    <div class="sg-form-group">
+                                        <div class="sg-form-label-row">
+                                            <label for="registerPasswordConfirm" class="sg-form-label">
+                                                Konfirmasi Kata Sandi <span class="sg-required-mark" aria-hidden="true">*</span>
+                                            </label>
+                                        </div>
+                                        <div class="sg-input-wrap">
+                                            <span class="sg-input-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+                                            <input type="password" id="registerPasswordConfirm" name="password_confirm" class="sg-input has-trailing"
+                                                autocomplete="new-password"
+                                                placeholder="Ulangi kata sandi"
+                                                aria-describedby="registerPasswordConfirmError" required>
+                                            <button type="button" class="sg-password-toggle"
+                                                onclick="toggleSecretVisibility('registerPasswordConfirm', this, 'konfirmasi kata sandi')"
+                                                aria-label="Tampilkan konfirmasi kata sandi" aria-pressed="false">
+                                                <i class="bi bi-eye" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <div id="registerPasswordConfirmError" class="sg-field-error d-none" aria-live="polite"></div>
+                                    </div>
+
+                                    <div class="sg-form-group">
+                                        <div class="sg-form-label-row">
+                                            <label for="registerDeviceId" class="sg-form-label">
+                                                ID Perangkat ESP32 <span style="font-weight:500;color:var(--ink-muted);">(Opsional)</span>
                                             </label>
                                         </div>
                                         <div class="sg-input-wrap">
                                             <span class="sg-input-icon" aria-hidden="true"><i class="bi bi-cpu"></i></span>
-                                            <input type="text" id="loginDeviceId" name="device_id" class="sg-input font-mono-sg"
-                                                autocomplete="username" spellcheck="false"
+                                            <input type="text" id="registerDeviceId" name="device_id" class="sg-input font-mono-sg"
+                                                spellcheck="false"
                                                 value="__DEVICE_ID__"
                                                 placeholder="SG-LITE-001"
-                                                aria-describedby="loginDeviceIdHint loginDeviceIdError" required>
+                                                aria-describedby="registerDeviceIdHint registerDeviceIdError">
                                         </div>
-                                        <div id="loginDeviceIdHint" class="sg-field-hint">
-                                            Sesuai kode perangkat yang terdaftar di Supabase (contoh: <span class="font-mono-sg">SG-LITE-001</span>).
+                                        <div id="registerDeviceIdHint" class="sg-field-hint">
+                                            Biarkan default <span class="font-mono-sg">SG-LITE-001</span> jika belum mengganti ID perangkat.
                                         </div>
-                                        <div id="loginDeviceIdError" class="sg-field-error d-none" aria-live="polite"></div>
+                                        <div id="registerDeviceIdError" class="sg-field-error d-none" aria-live="polite"></div>
                                     </div>
 
-                                    <div class="sg-form-group">
-                                        <div class="sg-form-label-row">
-                                            <label for="loginDeviceToken" class="sg-form-label">
-                                                Token Perangkat (RLS) <span class="sg-required-mark" aria-hidden="true">*</span>
-                                            </label>
-                                        </div>
-                                        <div class="sg-input-wrap">
-                                            <span class="sg-input-icon" aria-hidden="true"><i class="bi bi-key"></i></span>
-                                            <input type="password" id="loginDeviceToken" name="device_token" class="sg-input has-trailing font-mono-sg"
-                                                autocomplete="current-password" spellcheck="false"
-                                                placeholder="Minimal 8 karakter token"
-                                                aria-describedby="loginDeviceTokenHint loginDeviceTokenError" required>
-                                            <button type="button" class="sg-password-toggle"
-                                                onclick="toggleSecretVisibility('loginDeviceToken', this, 'token perangkat')"
-                                                aria-label="Tampilkan token perangkat" aria-pressed="false">
-                                                <i class="bi bi-eye" aria-hidden="true"></i>
-                                            </button>
-                                        </div>
-                                        <div id="loginDeviceTokenHint" class="sg-field-hint">
-                                            Token rahasia yang sama dengan header <span class="font-mono-sg">x-smartgrow-token</span> pada firmware ESP32.
-                                        </div>
-                                        <div id="loginDeviceTokenError" class="sg-field-error d-none" aria-live="polite"></div>
-                                    </div>
-
-                                    <div class="sg-check-row">
-                                        <label class="sg-check-label" for="rememberDevice">
-                                            <input type="checkbox" id="rememberDevice" class="sg-check-input" checked>
-                                            <span>Simpan perangkat di browser ini</span>
-                                        </label>
-                                    </div>
-
-                                    <button type="submit" id="btnSubmitDevice" class="btn-sg-primary w-100">
-                                        <i class="bi bi-cpu" aria-hidden="true"></i>
-                                        <span>Hubungkan &amp; Masuk</span>
+                                    <button type="submit" id="btnSubmitRegister" class="btn-sg-primary w-100">
+                                        <i class="bi bi-person-plus" aria-hidden="true"></i>
+                                        <span>Buat Akun SmartGrow</span>
                                     </button>
                                 </form>
                             </div>
@@ -258,13 +304,13 @@
                             <div>
                                 <div class="sg-auth-aside-eyebrow">
                                     <i class="bi bi-cloud-check" aria-hidden="true"></i>
-                                    <span>SMARTGROW CLOUD &bull; RLS SHA-256</span>
+                                    <span>SMARTGROW CLOUD &bull; SUPABASE AUTH</span>
                                 </div>
                                 <h2 class="sg-auth-aside-title">
-                                    Satu pintu untuk memantau kebun tetap <span class="font-editorial-italic">segar &amp; otomatis</span>.
+                                    Satu akun untuk memantau kebun tetap <span class="font-editorial-italic">segar &amp; otomatis</span>.
                                 </h2>
                                 <p class="sg-auth-aside-lead">
-                                    Semua data sensor ESP32 dan kontrol relay pompa tersinkron langsung ke Supabase PostgreSQL Cloud tanpa perlu menyalakan komputer lokal.
+                                    Akun SmartGrow tersimpan aman di Supabase Auth &amp; tabel profil, sehingga seluruh data sensor ESP32 dan jadwal otomasi kebun Anda selalu tersinkron.
                                 </p>
                             </div>
 
@@ -300,7 +346,7 @@
                             <ul class="sg-auth-trust-list">
                                 <li>
                                     <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
-                                    <span>Proteksi perangkat berbasis token SHA-256 &amp; Row Level Security Supabase.</span>
+                                    <span>Autentikasi email &amp; kata sandi terenkripsi melalui Supabase Auth + Row Level Security.</span>
                                 </li>
                                 <li>
                                     <i class="bi bi-droplet-half" aria-hidden="true"></i>

@@ -27,7 +27,7 @@ class Website extends BaseController
     }
 
     /**
-     * Halaman Login SmartGrow (Akun Email / ID Perangkat ESP32 & Mode Demo).
+     * Halaman Login SmartGrow (Tab Masuk & Daftar Akun).
      */
     public function login()
     {
@@ -36,6 +36,24 @@ class Website extends BaseController
             'home_url'     => site_url('/'),
             'mobile_url'   => site_url('mobile'),
             'apk_url'      => site_url('download/apk'),
+            'initial_tab'  => 'login',
+            'device_id'    => (string) env('SMARTGROW_DEVICE_ID', 'SG-LITE-001'),
+            'supabase_url' => (string) env('SUPABASE_URL', ''),
+            'supabase_key' => (string) env('SUPABASE_PUBLISHABLE_KEY', ''),
+        ]);
+    }
+
+    /**
+     * Halaman Daftar Akun SmartGrow (membuka langsung tab Daftar Akun).
+     */
+    public function register()
+    {
+        return view('website/login', [
+            'page_title'   => 'Daftar Akun — SmartGrow Hidroponik Pintar',
+            'home_url'     => site_url('/'),
+            'mobile_url'   => site_url('mobile'),
+            'apk_url'      => site_url('download/apk'),
+            'initial_tab'  => 'register',
             'device_id'    => (string) env('SMARTGROW_DEVICE_ID', 'SG-LITE-001'),
             'supabase_url' => (string) env('SUPABASE_URL', ''),
             'supabase_key' => (string) env('SUPABASE_PUBLISHABLE_KEY', ''),

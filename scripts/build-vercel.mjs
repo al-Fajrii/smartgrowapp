@@ -121,26 +121,34 @@ landingHtml = landingHtml
 
 fs.writeFileSync(path.join(distDir, 'index.html'), landingHtml, 'utf8');
 
-// 4b. Render dist/login/index.html (Halaman Login SmartGrow)
+// 4b. Render dist/login/index.html & dist/register/index.html (Halaman Masuk & Daftar SmartGrow)
 const loginTemplatePath = path.join(webDir, 'login.template.html');
 if (fs.existsSync(loginTemplatePath)) {
-    const authConfig = {
+    const baseAuthConfig = {
         homeUrl: '/',
         mobileUrl: '/mobile/',
+        initialTab: 'login',
         defaultDeviceId: env('SMARTGROW_DEVICE_ID', 'SG-LITE-001'),
         supabaseUrl: env('SUPABASE_URL', ''),
         supabaseKey: env('SUPABASE_PUBLISHABLE_KEY', '')
     };
 
-    let loginHtml = fs.readFileSync(loginTemplatePath, 'utf8');
-    loginHtml = loginHtml
+    const rawLoginTpl = fs.readFileSync(loginTemplatePath, 'utf8')
         .replaceAll('__APK_URL__', apkUrl)
         .replaceAll('__MOBILE_URL__', '/mobile/')
-        .replaceAll('__DEVICE_ID__', authConfig.defaultDeviceId)
-        .replaceAll('__YEAR__', String(new Date().getFullYear()))
-        .replace('__SMARTGROW_AUTH_CONFIG_JSON__', JSON.stringify(authConfig));
+        .replaceAll('__DEVICE_ID__', baseAuthConfig.defaultDeviceId)
+        .replaceAll('__YEAR__', String(new Date().getFullYear()));
 
+    const loginHtml = rawLoginTpl.replace('__SMARTGROW_AUTH_CONFIG_JSON__', JSON.stringify(baseAuthConfig));
     fs.writeFileSync(path.join(distLoginDir, 'index.html'), loginHtml, 'utf8');
+
+    const distRegisterDir = path.join(distDir, 'register');
+    fs.mkdirSync(distRegisterDir, { recursive: true });
+    const registerHtml = rawLoginTpl.replace(
+        '__SMARTGROW_AUTH_CONFIG_JSON__',
+        JSON.stringify({ ...baseAuthConfig, initialTab: 'register' })
+    );
+    fs.writeFileSync(path.join(distRegisterDir, 'index.html'), registerHtml, 'utf8');
 }
 
 // 5. Render dist/mobile/index.html (Aplikasi Mobile Direct Supabase)
