@@ -17,6 +17,7 @@ const publicDir = path.join(rootDir, 'public');
 const webDir = path.join(rootDir, 'web');
 const distDir = path.join(rootDir, 'dist');
 const distMobileDir = path.join(distDir, 'mobile');
+const distLoginDir = path.join(distDir, 'login');
 
 function loadLocalEnv() {
     const envPath = path.join(rootDir, '.env');
@@ -66,6 +67,7 @@ const env = (key, fallback = '') => process.env[key] ?? localEnv[key] ?? fallbac
 // 1. Bersihkan & siapkan folder output dist/
 fs.rmSync(distDir, { recursive: true, force: true });
 fs.mkdirSync(distMobileDir, { recursive: true });
+fs.mkdirSync(distLoginDir, { recursive: true });
 
 // 2. Salin aset website & mobile
 copyDirRecursive(path.join(publicDir, 'assets'), path.join(distDir, 'assets'), new Set(['logo-apk.png']));
@@ -112,11 +114,34 @@ let landingHtml = fs.readFileSync(landingTemplatePath, 'utf8');
 landingHtml = landingHtml
     .replaceAll('__APK_URL__', apkUrl)
     .replaceAll('__MOBILE_URL__', '/mobile/')
+    .replaceAll('__LOGIN_URL__', '/login')
     .replaceAll('__APK_SIZE_MB__', apkSizeMb)
     .replaceAll('__APK_UPDATED__', apkUpdated)
     .replaceAll('__YEAR__', String(new Date().getFullYear()));
 
 fs.writeFileSync(path.join(distDir, 'index.html'), landingHtml, 'utf8');
+
+// 4b. Render dist/login/index.html (Halaman Login SmartGrow)
+const loginTemplatePath = path.join(webDir, 'login.template.html');
+if (fs.existsSync(loginTemplatePath)) {
+    const authConfig = {
+        homeUrl: '/',
+        mobileUrl: '/mobile/',
+        defaultDeviceId: env('SMARTGROW_DEVICE_ID', 'SG-LITE-001'),
+        supabaseUrl: env('SUPABASE_URL', ''),
+        supabaseKey: env('SUPABASE_PUBLISHABLE_KEY', '')
+    };
+
+    let loginHtml = fs.readFileSync(loginTemplatePath, 'utf8');
+    loginHtml = loginHtml
+        .replaceAll('__APK_URL__', apkUrl)
+        .replaceAll('__MOBILE_URL__', '/mobile/')
+        .replaceAll('__DEVICE_ID__', authConfig.defaultDeviceId)
+        .replaceAll('__YEAR__', String(new Date().getFullYear()))
+        .replace('__SMARTGROW_AUTH_CONFIG_JSON__', JSON.stringify(authConfig));
+
+    fs.writeFileSync(path.join(distLoginDir, 'index.html'), loginHtml, 'utf8');
+}
 
 // 5. Render dist/mobile/index.html (Aplikasi Mobile Direct Supabase)
 const mobileTemplatePath = path.join(webDir, 'mobile.template.html');

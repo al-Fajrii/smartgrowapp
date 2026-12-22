@@ -21,7 +21,24 @@ class Website extends BaseController
             'apk_updated' => $apkUpdated,
             'apk_url'     => site_url('download/apk'),
             'mobile_url'  => site_url('mobile'),
+            'login_url'   => site_url('login'),
             'apk_error'   => $this->request->getGet('apk_missing') ? 'File APK SmartGrow belum tersedia di server. Silakan jalankan build APK terlebih dahulu.' : null,
+        ]);
+    }
+
+    /**
+     * Halaman Login SmartGrow (Akun Email / ID Perangkat ESP32 & Mode Demo).
+     */
+    public function login()
+    {
+        return view('website/login', [
+            'page_title'   => 'Masuk — SmartGrow Hidroponik Pintar',
+            'home_url'     => site_url('/'),
+            'mobile_url'   => site_url('mobile'),
+            'apk_url'      => site_url('download/apk'),
+            'device_id'    => (string) env('SMARTGROW_DEVICE_ID', 'SG-LITE-001'),
+            'supabase_url' => (string) env('SUPABASE_URL', ''),
+            'supabase_key' => (string) env('SUPABASE_PUBLISHABLE_KEY', ''),
         ]);
     }
 

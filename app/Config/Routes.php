@@ -3,8 +3,9 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-// Website Produk SmartGrow IoT (Landing Page Responsif & Download APK)
+// Website Produk SmartGrow IoT (Landing Page Responsif, Login, & Download APK)
 $routes->get('/', 'Website::index');
+$routes->get('login', 'Website::login');
 $routes->get('download/apk', 'Website::downloadApk');
 
 // Aplikasi Khusus Mobile (Preview Web Mobile / Hybrid)
