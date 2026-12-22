@@ -187,7 +187,7 @@
                                             <span class="sg-input-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
                                             <input type="text" id="registerName" name="full_name" class="sg-input"
                                                 autocomplete="name"
-                                                placeholder="Contoh: Syafiq Al Fajri"
+                                                placeholder="Masukkan nama lengkap"
                                                 aria-describedby="registerNameError" required>
                                         </div>
                                         <div id="registerNameError" class="sg-field-error d-none" aria-live="polite"></div>
@@ -252,26 +252,6 @@
                                             </button>
                                         </div>
                                         <div id="registerPasswordConfirmError" class="sg-field-error d-none" aria-live="polite"></div>
-                                    </div>
-
-                                    <div class="sg-form-group">
-                                        <div class="sg-form-label-row">
-                                            <label for="registerDeviceId" class="sg-form-label">
-                                                ID Perangkat ESP32 <span style="font-weight:500;color:var(--ink-muted);">(Opsional)</span>
-                                            </label>
-                                        </div>
-                                        <div class="sg-input-wrap">
-                                            <span class="sg-input-icon" aria-hidden="true"><i class="bi bi-cpu"></i></span>
-                                            <input type="text" id="registerDeviceId" name="device_id" class="sg-input font-mono-sg"
-                                                spellcheck="false"
-                                                value="__DEVICE_ID__"
-                                                placeholder="SG-LITE-001"
-                                                aria-describedby="registerDeviceIdHint registerDeviceIdError">
-                                        </div>
-                                        <div id="registerDeviceIdHint" class="sg-field-hint">
-                                            Biarkan default <span class="font-mono-sg">SG-LITE-001</span> jika belum mengganti ID perangkat.
-                                        </div>
-                                        <div id="registerDeviceIdError" class="sg-field-error d-none" aria-live="polite"></div>
                                     </div>
 
                                     <button type="submit" id="btnSubmitRegister" class="btn-sg-primary w-100">

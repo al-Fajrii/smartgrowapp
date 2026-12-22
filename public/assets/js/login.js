@@ -153,7 +153,7 @@
         if (subheading) {
             subheading.textContent = isLogin
                 ? 'Kelola sensor suhu udara, kelembaban media, dan otomasi pompa kebun Anda dari mana saja.'
-                : 'Buat akun baru untuk menyimpan profil kebun dan menyinkronkan perangkat ESP32 Anda ke Cloud.';
+                : 'Buat akun baru untuk memantau kondisi kebun hidroponik dan menyimpan pengaturan Anda.';
         }
 
         var errBox = document.getElementById('authErrorSummary');
@@ -288,15 +288,6 @@
         var confirmVal = String(rawConfirm || '');
         if (!confirmVal.trim()) return 'Konfirmasi kata sandi wajib diisi.';
         if (confirmVal !== passVal) return 'Konfirmasi kata sandi tidak sama dengan kata sandi di atas.';
-        return '';
-    }
-
-    function validateOptionalDeviceId(raw) {
-        var value = String(raw || '').trim();
-        if (!value) return '';
-        if (!/^[A-Za-z0-9_-]{3,40}$/.test(value)) {
-            return 'ID perangkat hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).';
-        }
         return '';
     }
 
@@ -461,36 +452,30 @@
         var emailEl = document.getElementById('registerEmail');
         var passEl = document.getElementById('registerPassword');
         var confirmEl = document.getElementById('registerPasswordConfirm');
-        var deviceEl = document.getElementById('registerDeviceId');
 
         var nameVal = nameEl ? nameEl.value.trim() : '';
         var emailVal = emailEl ? emailEl.value.trim().toLowerCase() : '';
         var passVal = passEl ? passEl.value : '';
         var confirmVal = confirmEl ? confirmEl.value : '';
-        var deviceVal = deviceEl ? deviceEl.value.trim().toUpperCase() : '';
 
         if (nameEl) nameEl.value = nameVal;
         if (emailEl) emailEl.value = emailVal;
-        if (deviceEl && deviceVal) deviceEl.value = deviceVal;
 
         var nameErr = validateNameValue(nameVal);
         var emailErr = validateEmailValue(emailVal);
         var passErr = validatePasswordValue(passVal);
         var confirmErr = validateConfirmPasswordValue(confirmVal);
-        var deviceErr = validateOptionalDeviceId(deviceVal);
 
         setFieldError('registerName', 'registerNameError', nameErr);
         setFieldError('registerEmail', 'registerEmailError', emailErr);
         setFieldError('registerPassword', 'registerPasswordError', passErr);
         setFieldError('registerPasswordConfirm', 'registerPasswordConfirmError', confirmErr);
-        setFieldError('registerDeviceId', 'registerDeviceIdError', deviceErr);
 
         var errors = [];
         if (nameErr) errors.push({ inputId: 'registerName', message: nameErr });
         if (emailErr) errors.push({ inputId: 'registerEmail', message: emailErr });
         if (passErr) errors.push({ inputId: 'registerPassword', message: passErr });
         if (confirmErr) errors.push({ inputId: 'registerPasswordConfirm', message: confirmErr });
-        if (deviceErr) errors.push({ inputId: 'registerDeviceId', message: deviceErr });
 
         if (errors.length > 0) {
             if (errors.length === 1) {
@@ -502,7 +487,7 @@
             return;
         }
 
-        var resolvedDeviceId = deviceVal || authConfig.defaultDeviceId || 'SG-LITE-001';
+        var resolvedDeviceId = authConfig.defaultDeviceId || 'SG-LITE-001';
         isSubmitting = true;
         var defaultBtnHtml = '<i class="bi bi-person-plus" aria-hidden="true"></i><span>Buat Akun SmartGrow</span>';
         setSubmitLoading('btnSubmitRegister', true, defaultBtnHtml, 'Mendaftarkan akun...');
@@ -756,7 +741,6 @@
         bindFieldValidation('registerEmail', 'registerEmailError', validateEmailValue);
         bindFieldValidation('registerPassword', 'registerPasswordError', validatePasswordValue);
         bindFieldValidation('registerPasswordConfirm', 'registerPasswordConfirmError', validateConfirmPasswordValue);
-        bindFieldValidation('registerDeviceId', 'registerDeviceIdError', validateOptionalDeviceId);
         bindFieldValidation('resetEmailInput', 'resetEmailError', validateEmailValue);
 
         // Perbarui validasi konfirmasi sandi saat sandi utama berubah (jika sudah error)
