@@ -71,6 +71,7 @@ class Home extends BaseController
         $thresholdRow = null;
         $controlsObj  = $controlModel->getDefaults($deviceId);
         $chart_logs   = [];
+        $minute_logs  = [];
         $hourly_logs  = [];
         $daily_logs   = [];
         $db_online    = true;
@@ -84,6 +85,7 @@ class Home extends BaseController
                 $thresholdRow = $thresholdModel->getByDevice($deviceId);
                 $controlsObj  = $controlModel->getByDevice($deviceId);
                 $chart_logs   = $sensorModel->getRecentLogs($deviceId, 24);
+                $minute_logs  = $sensorModel->getTodayMinuteLogs($deviceId);
                 $hourly_logs  = $sensorModel->getHourlyHistoryLogs($deviceId, 24);
                 $daily_logs   = $sensorModel->getDailyHistoryLogs($deviceId, 30);
             } catch (\Throwable $e) {
@@ -132,6 +134,20 @@ class Home extends BaseController
                                 'soil_moisture' => isset($rawLog['soil_moisture']) ? round((float) $rawLog['soil_moisture'], 1) : 68.0,
                                 'water_level'   => trim((string) ($rawLog['water_level'] ?? 'Safe')),
                                 'created_at'    => SupabaseClient::formatLocalTimestamp(isset($rawLog['created_at']) ? (string) $rawLog['created_at'] : null),
+                            ];
+                        }
+                    }
+
+                    if (isset($bundle['minute_logs']) && is_array($bundle['minute_logs'])) {
+                        foreach ($bundle['minute_logs'] as $rawMin) {
+                            if (! is_array($rawMin)) {
+                                continue;
+                            }
+                            $minute_logs[] = (object) [
+                                'm' => isset($rawMin['m']) ? (int) $rawMin['m'] : 0,
+                                't' => isset($rawMin['t']) ? round((float) $rawMin['t'], 1) : 0.0,
+                                'h' => isset($rawMin['h']) ? round((float) $rawMin['h'], 1) : 68.0,
+                                'n' => isset($rawMin['n']) ? (int) $rawMin['n'] : 1,
                             ];
                         }
                     }
@@ -410,6 +426,7 @@ class Home extends BaseController
             'water_icon'        => $water_icon,
             'recent_logs'       => $recent_logs,
             'chart_logs'        => $chart_logs,
+            'minute_logs'       => $minute_logs,
             'hourly_logs'       => $hourly_logs,
             'daily_logs'        => $daily_logs,
         ];

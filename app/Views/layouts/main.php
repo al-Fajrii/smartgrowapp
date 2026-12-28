@@ -88,6 +88,7 @@
             'water_tone'        => $water_tone ?? 'secondary',
             'water_icon'        => $water_icon ?? 'bi-hourglass-split',
             'chart_logs'        => $chart_logs ?? [],
+            'minute_logs'       => $minute_logs ?? [],
             'hourly_logs'       => $hourly_logs ?? [],
             'daily_logs'        => $daily_logs ?? [],
             'recent_logs'       => $recent_logs ?? [],

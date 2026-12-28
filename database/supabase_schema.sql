@@ -405,6 +405,22 @@ as $$
         limit 24
       ) l2
     )),
+    'minute_logs', coalesce((
+      select jsonb_agg(to_jsonb(ml) order by ml.m asc)
+      from (
+        select
+          (extract(hour from (created_at at time zone 'Asia/Jakarta'))::int * 60
+           + extract(minute from (created_at at time zone 'Asia/Jakarta'))::int) as m,
+          round(avg(temperature)::numeric, 1) as t,
+          round(avg(soil_moisture)::numeric, 1) as h,
+          count(*)::int as n
+        from public.sensor_logs
+        where device_id = p_device_id
+          and created_at >= (date_trunc('day', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta')
+        group by 1
+        order by 1 asc
+      ) ml
+    ), '[]'::jsonb),
     'hourly_logs', coalesce((
       select jsonb_agg(to_jsonb(h) order by h.bucket_ts asc)
       from (

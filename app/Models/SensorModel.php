@@ -102,6 +102,45 @@ class SensorModel extends Model
     }
 
     /**
+     * Ambil agregasi per 1 menit untuk hari ini (00:00 WIB - sekarang, maks 1.440 titik).
+     *
+     * @return list<object>
+     */
+    public function getTodayMinuteLogs(string $deviceId): array
+    {
+        if (! SupabaseClient::canUseDirectDatabase()) {
+            return [];
+        }
+
+        try {
+            $sql = "
+                SELECT
+                    (EXTRACT(HOUR FROM (created_at AT TIME ZONE 'Asia/Jakarta'))::int * 60
+                     + EXTRACT(MINUTE FROM (created_at AT TIME ZONE 'Asia/Jakarta'))::int) AS m,
+                    ROUND(AVG(temperature)::numeric, 1) AS t,
+                    ROUND(AVG(soil_moisture)::numeric, 1) AS h,
+                    COUNT(*)::int AS n
+                FROM sensor_logs
+                WHERE device_id = ?
+                  AND created_at >= (date_trunc('day', NOW() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta')
+                GROUP BY 1
+                ORDER BY 1 ASC
+            ";
+            $rows = $this->db->query($sql, [$deviceId])->getResultObject();
+            foreach ($rows as $r) {
+                $r->m = isset($r->m) ? (int) $r->m : 0;
+                $r->t = isset($r->t) ? round((float) $r->t, 1) : 0.0;
+                $r->h = isset($r->h) ? round((float) $r->h, 1) : 68.0;
+                $r->n = isset($r->n) ? (int) $r->n : 1;
+            }
+
+            return $rows;
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
      * Ambil agregasi per jam selama 24 jam penuh (1 hari) untuk grafik halus.
      *
      * @return list<object>

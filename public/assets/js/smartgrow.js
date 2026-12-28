@@ -100,6 +100,7 @@ let telemetryChart = null;
 let currentChartMode = 'temp';  // 'temp' (Suhu Udara °C) | 'moisture' (Kelembaban Tanah %)
 let currentTimeRange = '24h';   // '24h' (24 Jam)         | '30d' (1 Bulan)
 let latestChartLogs = [];
+let latestMinuteLogs = [];
 let latestHourlyLogs = [];
 let latestDailyLogs = [];
 let latestRecentLogs = [];
@@ -949,7 +950,7 @@ async function supabaseRestFetch(pathWithQuery, method = 'GET', bodyObj = null, 
     throw lastErr;
 }
 
-function buildPayloadFromSupabaseRows(deviceId, rawLogsDesc, thresholdRow, controlRow, rawDailyLogsDesc = [], rawPresets = null, rawHourlyLogsAsc = []) {
+function buildPayloadFromSupabaseRows(deviceId, rawLogsDesc, thresholdRow, controlRow, rawDailyLogsDesc = [], rawPresets = null, rawHourlyLogsAsc = [], rawMinuteLogsAsc = []) {
     if (rawPresets) {
         syncPresetsCatalog(rawPresets);
     }
@@ -1180,6 +1181,12 @@ function buildPayloadFromSupabaseRows(deviceId, rawLogsDesc, thresholdRow, contr
         water_tone: waterTone,
         water_icon: waterIcon,
         chart_logs: chartLogs,
+        minute_logs: (rawMinuteLogsAsc || []).map(ml => ({
+            m: parseInt(ml.m ?? 0, 10),
+            t: Number(ml.t ?? 0),
+            h: Number(ml.h ?? 68),
+            n: parseInt(ml.n ?? 1, 10)
+        })),
         hourly_logs: (rawHourlyLogsAsc || []).map(h => ({
             bucket_ts: formatWibTimestamp(h.bucket_ts),
             avg_temp: Number(h.avg_temp || 0),
@@ -1222,7 +1229,8 @@ async function fetchDirectFromSupabase() {
         bundle.controls || null,
         Array.isArray(bundle.daily_logs) ? bundle.daily_logs : [],
         Array.isArray(bundle.presets) ? bundle.presets : null,
-        Array.isArray(bundle.hourly_logs) ? bundle.hourly_logs : []
+        Array.isArray(bundle.hourly_logs) ? bundle.hourly_logs : [],
+        Array.isArray(bundle.minute_logs) ? bundle.minute_logs : []
     );
 }
 
@@ -1253,90 +1261,128 @@ function markConnectionFailure() {
     }
 }
 
-function buildFull24HourSeries(hourlyLogs, fallbackRawLogs) {
-    // Buat 24 slot jam penuh (1 hari penuh) berakhir di jam WIB saat ini
-    const nowMs = Date.now();
-    const hourBuckets = new Map();
+function getCurrentWibHourMinute() {
+    const parts = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+    }).formatToParts(new Date());
+    const map = {};
+    parts.forEach(p => { map[p.type] = p.value; });
+    return {
+        hour: (parseInt(map.hour || '0', 10) % 24),
+        minute: (parseInt(map.minute || '0', 10) % 60)
+    };
+}
 
-    // 1. Masukkan data agregasi per jam dari Supabase/DB (jika ada)
-    if (Array.isArray(hourlyLogs) && hourlyLogs.length > 0) {
-        hourlyLogs.forEach(h => {
-            const ts = formatWibTimestamp(h.bucket_ts);
-            if (!ts || ts.length < 13) return;
-            const key = ts.slice(0, 13); // "YYYY-MM-DD HH"
-            hourBuckets.set(key, {
-                avg_temp: Number(h.avg_temp || 0),
-                min_temp: Number(h.min_temp ?? h.avg_temp ?? 0),
-                max_temp: Number(h.max_temp ?? h.avg_temp ?? 0),
-                avg_moisture: Number(h.avg_moisture ?? 68),
-                min_moisture: Number(h.min_moisture ?? h.avg_moisture ?? 68),
-                max_moisture: Number(h.max_moisture ?? h.avg_moisture ?? 68),
-                sample_count: parseInt(h.sample_count || 1, 10)
+function formatMinuteOfDay(m) {
+    const clamped = Math.max(0, Math.min(1439, m));
+    const hh = String(Math.floor(clamped / 60)).padStart(2, '0');
+    const mm = String(clamped % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+}
+
+function buildTodayMinuteSeries(minuteLogs, fallbackRawLogs) {
+    const todayWib = getTodayWibDateStr();
+    const { hour: curHour, minute: curMin } = getCurrentWibHourMinute();
+    const nowMinuteOfDay = curHour * 60 + curMin;
+
+    // Minimal 1 jam di awal hari (00:00-00:59), lalu bertambah jam demi jam hingga 24 jam penuh (1.440 menit)
+    const minuteMap = new Map();
+    let maxDataMinute = -1;
+
+    if (Array.isArray(minuteLogs) && minuteLogs.length > 0) {
+        minuteLogs.forEach(item => {
+            const m = parseInt(item.m, 10);
+            if (!Number.isFinite(m) || m < 0 || m > 1439) return;
+            minuteMap.set(m, {
+                t: Number(item.t ?? 0),
+                h: Number(item.h ?? 68),
+                n: parseInt(item.n ?? 1, 10)
             });
+            if (m > maxDataMinute) maxDataMinute = m;
         });
     } else if (Array.isArray(fallbackRawLogs) && fallbackRawLogs.length > 0) {
-        // Fallback: kelompokkan log mentah per jam bila hourly_logs belum tersedia
         const acc = new Map();
         fallbackRawLogs.forEach(r => {
             const ts = formatWibTimestamp(r.created_at);
-            if (!ts || ts.length < 13) return;
-            const key = ts.slice(0, 13);
+            if (!ts || ts.slice(0, 10) !== todayWib || ts.length < 16) return;
+            const hh = parseInt(ts.slice(11, 13), 10);
+            const mm = parseInt(ts.slice(14, 16), 10);
+            if (!Number.isFinite(hh) || !Number.isFinite(mm)) return;
+            const m = hh * 60 + mm;
             const t = Number(r.temperature || 0);
-            const m = Number(r.soil_moisture ?? 68);
-            if (!acc.has(key)) {
-                acc.set(key, { tSum: t, tMin: t, tMax: t, mSum: m, mMin: m, mMax: m, n: 1 });
+            const h = Number(r.soil_moisture ?? 68);
+            if (!acc.has(m)) {
+                acc.set(m, { tSum: t, hSum: h, n: 1 });
             } else {
-                const a = acc.get(key);
-                a.tSum += t; a.tMin = Math.min(a.tMin, t); a.tMax = Math.max(a.tMax, t);
-                a.mSum += m; a.mMin = Math.min(a.mMin, m); a.mMax = Math.max(a.mMax, m);
+                const a = acc.get(m);
+                a.tSum += t;
+                a.hSum += h;
                 a.n += 1;
             }
         });
-        acc.forEach((a, key) => {
-            hourBuckets.set(key, {
-                avg_temp: Number((a.tSum / a.n).toFixed(1)),
-                min_temp: Number(a.tMin.toFixed(1)),
-                max_temp: Number(a.tMax.toFixed(1)),
-                avg_moisture: Number((a.mSum / a.n).toFixed(1)),
-                min_moisture: Number(a.mMin.toFixed(1)),
-                max_moisture: Number(a.mMax.toFixed(1)),
-                sample_count: a.n
+        acc.forEach((a, m) => {
+            minuteMap.set(m, {
+                t: Number((a.tSum / a.n).toFixed(1)),
+                h: Number((a.hSum / a.n).toFixed(1)),
+                n: a.n
             });
+            if (m > maxDataMinute) maxDataMinute = m;
         });
     }
 
-    const labels = [];
-    const tempSeries = [];
-    const moistureSeries = [];
-    const metaList = [];
+    // Jika hari baru saja berganti (00:00) dan belum ada log hari ini, fallback ke log terakhir agar grafik tidak kosong
+    if (minuteMap.size === 0 && Array.isArray(fallbackRawLogs) && fallbackRawLogs.length > 0) {
+        const labels = [];
+        const tempSeries = [];
+        const moistureSeries = [];
+        const metaList = [];
+        fallbackRawLogs.forEach(r => {
+            const ts = formatWibTimestamp(r.created_at) || '';
+            const hhmm = ts.length >= 16 ? ts.slice(11, 16) : '';
+            labels.push(hhmm);
+            tempSeries.push(Number(r.temperature || 0));
+            moistureSeries.push(Number(r.soil_moisture ?? 68));
+            metaList.push({ label: `${hhmm} WIB`, sample_count: 1 });
+        });
+        return { labels, tempSeries, moistureSeries, metaList, totalHours: 1, isFallbackRecent: true };
+    }
 
-    for (let offset = 23; offset >= 0; offset--) {
-        const slotDate = new Date(nowMs - offset * 3600000);
-        const wibStr = formatWibTimestamp(slotDate.toISOString());
-        const key = wibStr ? wibStr.slice(0, 13) : '';
-        const hhLabel = key ? `${key.slice(11, 13)}:00` : '';
-        labels.push(hhLabel);
+    const effectiveEndHour = Math.max(curHour, maxDataMinute >= 0 ? Math.floor(maxDataMinute / 60) : 0);
+    const totalHours = Math.max(1, Math.min(24, effectiveEndHour + 1));
+    const totalSlots = Math.min(1440, totalHours * 60);
 
-        const found = key ? hourBuckets.get(key) : null;
+    const labels = new Array(totalSlots);
+    const tempSeries = new Array(totalSlots);
+    const moistureSeries = new Array(totalSlots);
+    const metaList = new Array(totalSlots);
+
+    for (let m = 0; m < totalSlots; m++) {
+        const hhmm = formatMinuteOfDay(m);
+        labels[m] = hhmm;
+
+        const found = minuteMap.get(m);
         if (found) {
-            tempSeries.push(found.avg_temp);
-            moistureSeries.push(found.avg_moisture);
-            metaList.push({
-                label: `${hhLabel} WIB`,
-                min_temp: found.min_temp,
-                max_temp: found.max_temp,
-                min_moisture: found.min_moisture,
-                max_moisture: found.max_moisture,
-                sample_count: found.sample_count
-            });
+            tempSeries[m] = found.t;
+            moistureSeries[m] = found.h;
+            metaList[m] = {
+                label: `${hhmm} WIB`,
+                sample_count: found.n
+            };
         } else {
-            tempSeries.push(null);
-            moistureSeries.push(null);
-            metaList.push(null);
+            tempSeries[m] = null;
+            moistureSeries[m] = null;
+            metaList[m] = {
+                label: `${hhmm} WIB`,
+                sample_count: 0,
+                isFuture: m > nowMinuteOfDay
+            };
         }
     }
 
-    return { labels, tempSeries, moistureSeries, metaList };
+    return { labels, tempSeries, moistureSeries, metaList, totalHours, isFallbackRecent: false };
 }
 
 function updateChartStatsStrip(values, isMoisture) {
@@ -1423,6 +1469,8 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
     let labels = [];
     let activeSeries = [];
     let metaList = [];
+    let totalHoursToday = 1;
+    let isFallbackRecent = false;
 
     if (isMonthly) {
         if (!Array.isArray(latestDailyLogs) || latestDailyLogs.length === 0) {
@@ -1438,13 +1486,25 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
             sample_count: parseInt(d.sample_count || 1, 10)
         }));
     } else {
-        const built = buildFull24HourSeries(latestHourlyLogs, latestChartLogs);
+        const built = buildTodayMinuteSeries(latestMinuteLogs, latestChartLogs);
         labels = built.labels;
         activeSeries = isMoisture ? built.moistureSeries : built.tempSeries;
         metaList = built.metaList;
+        totalHoursToday = built.totalHours;
+        isFallbackRecent = built.isFallbackRecent;
         if (!activeSeries.some(v => v !== null)) {
             updateChartStatsStrip([], isMoisture);
             return;
+        }
+    }
+
+    const infoEl = document.getElementById('chartRangeInfoLabel');
+    if (infoEl && !isMonthly) {
+        if (isFallbackRecent) {
+            infoEl.textContent = 'Menampilkan catatan per menit terakhir (menunggu data hari ini)';
+        } else {
+            const endLbl = totalHoursToday >= 24 ? '23:59' : `${String(totalHoursToday).padStart(2, '0')}:00`;
+            infoEl.textContent = `Per 1 menit hari ini (00:00–${endLbl} WIB • ${totalHoursToday}/24 jam)`;
         }
     }
 
@@ -1460,7 +1520,7 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
     }
 
     const strokeHex = isMoisture ? '#0d9488' : '#188655';
-    const gapStroke = isMoisture ? 'rgba(13, 148, 136, 0.34)' : 'rgba(24, 134, 85, 0.34)';
+    const gapStroke = isMoisture ? 'rgba(13, 148, 136, 0.32)' : 'rgba(24, 134, 85, 0.32)';
     const targetRange = isMoisture
         ? {
             min: Number(latestActiveThreshold.min_moisture ?? 60),
@@ -1484,6 +1544,9 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
         telemetryChart.data.datasets[0].pointRadius = pointRadii;
         telemetryChart.$metaList = metaList;
         telemetryChart.$targetRange = targetRange;
+        telemetryChart.$totalHours = totalHoursToday;
+        telemetryChart.$isMonthly = isMonthly;
+        telemetryChart.$isFallbackRecent = isFallbackRecent;
         telemetryChart.update('none');
         return;
     }
@@ -1501,11 +1564,11 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
         }
         const grad = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
         if (isMoisture) {
-            grad.addColorStop(0, 'rgba(13, 148, 136, 0.32)');
+            grad.addColorStop(0, 'rgba(13, 148, 136, 0.30)');
             grad.addColorStop(0.65, 'rgba(13, 148, 136, 0.08)');
             grad.addColorStop(1, 'rgba(13, 148, 136, 0.0)');
         } else {
-            grad.addColorStop(0, 'rgba(24, 134, 85, 0.32)');
+            grad.addColorStop(0, 'rgba(24, 134, 85, 0.30)');
             grad.addColorStop(0.65, 'rgba(24, 134, 85, 0.08)');
             grad.addColorStop(1, 'rgba(24, 134, 85, 0.0)');
         }
@@ -1520,25 +1583,26 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
             data: activeSeries,
             borderColor: strokeHex,
             backgroundColor: makeAreaGradient,
-            borderWidth: 2.8,
+            borderWidth: 2.5,
             borderCapStyle: 'round',
             borderJoinStyle: 'round',
             cubicInterpolationMode: 'monotone',
-            tension: 0.45,
+            tension: 0.42,
             spanGaps: true,
             segment: {
-                borderDash: (sCtx) => (sCtx.p0.skip || sCtx.p1.skip ? [4, 4] : undefined),
-                borderColor: (sCtx) => (sCtx.p0.skip || sCtx.p1.skip ? gapStroke : undefined)
+                // Garis putus-putus hanya jika ada jeda data > 3 menit (ESP32 sempat offline)
+                borderDash: (sCtx) => (Math.abs((sCtx.p1DataIndex ?? 0) - (sCtx.p0DataIndex ?? 0)) > 3 ? [4, 4] : undefined),
+                borderColor: (sCtx) => (Math.abs((sCtx.p1DataIndex ?? 0) - (sCtx.p0DataIndex ?? 0)) > 3 ? gapStroke : undefined)
             },
             pointRadius: pointRadii,
             pointBackgroundColor: '#ffffff',
             pointBorderColor: strokeHex,
             pointBorderWidth: 2.5,
-            pointHoverRadius: 6,
+            pointHoverRadius: 5.5,
             pointHoverBackgroundColor: '#ffffff',
             pointHoverBorderColor: strokeHex,
-            pointHoverBorderWidth: 3,
-            pointHitRadius: 18,
+            pointHoverBorderWidth: 2.8,
+            pointHitRadius: 16,
             fill: 'start',
             yAxisID: 'y'
         }
@@ -1548,13 +1612,45 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
         x: {
             border: { display: false },
             grid: { display: false },
+            afterBuildTicks: isMonthly ? undefined : (axis) => {
+                const chartInst = axis.chart;
+                if (chartInst.$isMonthly || chartInst.$isFallbackRecent) return;
+                const hrs = chartInst.$totalHours || 1;
+                const maxIdx = Math.max(0, (axis.max ?? (hrs * 60 - 1)));
+                const tickVals = [];
+                if (hrs === 1) {
+                    [0, 15, 30, 45, 59].forEach(v => { if (v <= maxIdx) tickVals.push(v); });
+                } else if (hrs === 2) {
+                    [0, 30, 60, 90, 119].forEach(v => { if (v <= maxIdx) tickVals.push(v); });
+                } else {
+                    const stepHours = hrs <= 6 ? 1 : (hrs <= 12 ? 2 : (hrs <= 18 ? 3 : 4));
+                    for (let h = 0; h < hrs; h += stepHours) {
+                        const idx = h * 60;
+                        if (idx <= maxIdx) tickVals.push(idx);
+                    }
+                    const lastIdx = hrs * 60 - 1;
+                    if (lastIdx - (tickVals[tickVals.length - 1] ?? 0) >= 45 && lastIdx <= maxIdx) {
+                        tickVals.push(lastIdx);
+                    }
+                }
+                if (tickVals.length > 0) {
+                    axis.ticks = tickVals.map(v => ({ value: v }));
+                }
+            },
             ticks: {
-                autoSkip: true,
-                maxTicksLimit: isMonthly ? 6 : 6,
+                autoSkip: isMonthly,
+                maxTicksLimit: isMonthly ? 6 : 7,
                 maxRotation: 0,
                 padding: 6,
                 font: { size: 10, weight: '600' },
-                color: '#6b7d73'
+                color: '#6b7d73',
+                callback(val) {
+                    const lbl = this.getLabelForValue(val);
+                    if (!isMonthly && !this.chart?.$isFallbackRecent && lbl === '23:59') {
+                        return '24:00';
+                    }
+                    return lbl;
+                }
             }
         },
         y: {
@@ -1586,7 +1682,7 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
             responsive: true,
             maintainAspectRatio: false,
             animation: {
-                duration: 460,
+                duration: 420,
                 easing: 'easeOutQuart'
             },
             interaction: {
@@ -1618,7 +1714,10 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
                         },
                         label(item) {
                             const val = item.parsed?.y;
-                            if (val === null || val === undefined) return 'Belum ada data';
+                            if (val === null || val === undefined) {
+                                const m = item.chart.$metaList?.[item.dataIndex];
+                                return m?.isFuture ? 'Belum mencapai waktu ini' : 'Belum ada data di menit ini';
+                            }
                             return isMoisture
                                 ? `Kelembaban Tanah: ${Math.round(val)}%`
                                 : `Suhu Udara: ${Number(val).toFixed(1)}°C`;
@@ -1627,14 +1726,8 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
                             if (!items || !items.length) return '';
                             const idx = items[0].dataIndex;
                             const m = items[0].chart.$metaList?.[idx];
-                            if (!m) return '';
-                            if (!isMonthly && m.min_temp !== undefined) {
-                                const rng = isMoisture
-                                    ? `Rentang ${Math.round(m.min_moisture)}–${Math.round(m.max_moisture)}%`
-                                    : `Rentang ${Number(m.min_temp).toFixed(1)}–${Number(m.max_temp).toFixed(1)}°C`;
-                                return `${rng} • ${m.sample_count} sampel`;
-                            }
-                            return m.sample_count ? `Rata-rata dari ${m.sample_count} sampel` : '';
+                            if (!m || !m.sample_count) return '';
+                            return `Rata-rata ${m.sample_count} sampel di menit ini`;
                         }
                     }
                 }
@@ -1645,6 +1738,9 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
     telemetryChart.$sig = chartSignature;
     telemetryChart.$metaList = metaList;
     telemetryChart.$targetRange = targetRange;
+    telemetryChart.$totalHours = totalHoursToday;
+    telemetryChart.$isMonthly = isMonthly;
+    telemetryChart.$isFallbackRecent = isFallbackRecent;
 }
 
 function renderHistoryTable() {
@@ -1664,10 +1760,8 @@ function renderHistoryTable() {
     if (colHeaderEl) {
         colHeaderEl.textContent = isMonthly ? 'Tanggal' : 'Jam';
     }
-    if (infoEl) {
-        infoEl.textContent = isMonthly
-            ? 'Rata-rata harian selama 30 hari terakhir'
-            : 'Tren per jam selama 1 hari penuh (24 jam terakhir)';
+    if (infoEl && isMonthly) {
+        infoEl.textContent = 'Rata-rata harian selama 30 hari terakhir';
     }
 
     if (isMonthly) {
@@ -1881,10 +1975,13 @@ function renderTelemetryAndThresholds(data, options = { isCachedHydration: false
     updateCardUI('cardBoxMoisture', data.moisture_tone || 'success', 'valMoisture', data.moisture_formatted ?? Math.round(data.soil_moisture ?? 0), 'iconMoisture', data.moisture_icon || 'bi-check-circle-fill', 'textMoisture', data.moisture_status || 'Lembab Ideal');
     updateCardUI('cardBoxWater', data.water_tone, 'valWater', translateWaterLevel(data.water_level), 'iconWater', data.water_icon, 'textWater', data.water_status);
 
-    // 7. Update Grafik (1 Hari / 1 Bulan) & Tabel Riwayat
+    // 7. Update Grafik (Per 1 Menit Hari Ini / 1 Bulan) & Tabel Riwayat
     const chartData = Array.isArray(data.chart_logs) ? data.chart_logs : (Array.isArray(data.recent_logs) ? data.recent_logs : []);
     if (chartData.length > 0) {
         latestChartLogs = chartData;
+    }
+    if (Array.isArray(data.minute_logs)) {
+        latestMinuteLogs = data.minute_logs;
     }
     if (Array.isArray(data.hourly_logs) && data.hourly_logs.length > 0) {
         latestHourlyLogs = data.hourly_logs;
