@@ -663,14 +663,57 @@ button:focus:not(:focus-visible),
     box-shadow: 0 2px 6px rgba(24, 134, 85, 0.24);
 }
 
+.chart-stats-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.42rem;
+}
+
+.chart-stat-pill {
+    background: var(--tp-surface-soft);
+    border: 1px solid var(--tp-border);
+    border-radius: 11px;
+    padding: 0.36rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.04rem;
+}
+
+.chart-stat-pill.is-accent {
+    background: rgba(24, 134, 85, 0.075);
+    border-color: rgba(24, 134, 85, 0.22);
+}
+
+.chart-stat-label {
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tp-muted);
+    line-height: 1.1;
+}
+
+.chart-stat-val {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--tp-ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+}
+
+.chart-stat-pill.is-accent .chart-stat-val {
+    color: var(--tp-green);
+}
+
 .chart-live-box {
     position: relative;
-    min-height: 210px;
-    height: 210px;
-    border-radius: 14px;
-    background: linear-gradient(to bottom, rgba(24, 134, 85, 0.03), rgba(244, 248, 245, 0.45));
+    min-height: 235px;
+    height: 235px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(24, 134, 85, 0.04) 0%, rgba(255, 255, 255, 0.75) 100%);
     border: 1px solid var(--tp-border);
-    padding: 0.55rem 0.5rem 0.35rem;
+    padding: 0.75rem 0.55rem 0.45rem 0.35rem;
 }
 
 .sensor-log-table {

@@ -102,6 +102,53 @@ class SensorModel extends Model
     }
 
     /**
+     * Ambil agregasi per jam selama 24 jam penuh (1 hari) untuk grafik halus.
+     *
+     * @return list<object>
+     */
+    public function getHourlyHistoryLogs(string $deviceId, int $hours = 24): array
+    {
+        if (! SupabaseClient::canUseDirectDatabase()) {
+            return [];
+        }
+
+        try {
+            $sql = "
+                SELECT
+                    date_trunc('hour', created_at) AS bucket_ts,
+                    ROUND(AVG(temperature)::numeric, 1) AS avg_temp,
+                    ROUND(MIN(temperature)::numeric, 1) AS min_temp,
+                    ROUND(MAX(temperature)::numeric, 1) AS max_temp,
+                    ROUND(AVG(soil_moisture)::numeric, 1) AS avg_moisture,
+                    ROUND(MIN(soil_moisture)::numeric, 1) AS min_moisture,
+                    ROUND(MAX(soil_moisture)::numeric, 1) AS max_moisture,
+                    (array_agg(water_level ORDER BY log_id DESC))[1] AS water_level,
+                    COUNT(*)::int AS sample_count
+                FROM sensor_logs
+                WHERE device_id = ?
+                  AND created_at >= (NOW() - (? || ' hours')::interval)
+                GROUP BY 1
+                ORDER BY 1 ASC
+            ";
+            $rows = $this->db->query($sql, [$deviceId, max(1, $hours)])->getResultObject();
+            foreach ($rows as $r) {
+                $r->bucket_ts    = SupabaseClient::formatLocalTimestamp(isset($r->bucket_ts) ? (string) $r->bucket_ts : null);
+                $r->avg_temp     = isset($r->avg_temp) ? round((float) $r->avg_temp, 1) : 0.0;
+                $r->min_temp     = isset($r->min_temp) ? round((float) $r->min_temp, 1) : $r->avg_temp;
+                $r->max_temp     = isset($r->max_temp) ? round((float) $r->max_temp, 1) : $r->avg_temp;
+                $r->avg_moisture = isset($r->avg_moisture) ? round((float) $r->avg_moisture, 1) : 68.0;
+                $r->min_moisture = isset($r->min_moisture) ? round((float) $r->min_moisture, 1) : $r->avg_moisture;
+                $r->max_moisture = isset($r->max_moisture) ? round((float) $r->max_moisture, 1) : $r->avg_moisture;
+                $r->sample_count = isset($r->sample_count) ? (int) $r->sample_count : 1;
+            }
+
+            return $rows;
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
      * Ambil riwayat ringkasan harian untuk grafik 1 Bulan (30 hari terakhir, urut kronologis naik).
      *
      * @return list<object>

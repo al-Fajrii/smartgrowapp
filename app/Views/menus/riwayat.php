@@ -11,7 +11,7 @@
                         GRAFIK SUHU UDARA &amp; TANAH
                     </h2>
                     <small class="text-muted d-block" style="font-size: 0.7rem; line-height: 1.35;" id="chartRangeInfoLabel">
-                        Riwayat 24 jam terakhir (diringkas otomatis ke bulanan)
+                        Tren per jam selama 1 hari penuh (24 jam terakhir)
                     </small>
                 </div>
                 <small class="text-muted flex-shrink-0 fw-semibold" style="font-size: 0.68rem;" id="lastTimestampLabel">
@@ -19,12 +19,12 @@
                 </small>
             </div>
 
-            <!-- Baris Filter Ganda Mobile: Rentang Waktu (24 Jam | 1 Bulan) & Parameter (Suhu °C | Tanah %) -->
+            <!-- Baris Filter Ganda Mobile: Rentang Waktu (1 Hari | 1 Bulan) & Parameter (Suhu °C | Tanah %) -->
             <div class="chart-toolbar-row mb-2">
                 <div class="chart-mode-seg" role="group" aria-label="Rentang Waktu Grafik">
                     <button type="button" class="chart-seg-btn active" id="btnRange24h"
                         onclick="setChartTimeRange('24h')">
-                        24 Jam
+                        1 Hari (24J)
                     </button>
                     <button type="button" class="chart-seg-btn" id="btnRange30d"
                         onclick="setChartTimeRange('30d')">
@@ -41,6 +41,22 @@
                         onclick="setChartMetricMode('moisture')">
                         Tanah (%)
                     </button>
+                </div>
+            </div>
+
+            <!-- Ringkasan Statistik Cepat (Terendah / Rata-rata / Tertinggi) -->
+            <div class="chart-stats-strip mb-2" id="chartStatsStrip">
+                <div class="chart-stat-pill">
+                    <span class="chart-stat-label">Terendah</span>
+                    <strong class="chart-stat-val" id="chartStatMin">-</strong>
+                </div>
+                <div class="chart-stat-pill is-accent">
+                    <span class="chart-stat-label">Rata-rata</span>
+                    <strong class="chart-stat-val" id="chartStatAvg">-</strong>
+                </div>
+                <div class="chart-stat-pill">
+                    <span class="chart-stat-label">Tertinggi</span>
+                    <strong class="chart-stat-val" id="chartStatMax">-</strong>
                 </div>
             </div>
 

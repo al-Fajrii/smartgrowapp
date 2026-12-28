@@ -19,17 +19,20 @@
 
     --ink-primary: #141e18;
     --ink-secondary: #3f4d45;
-    --ink-muted: #56635b;       /* >= 5.5:1 di atas #ffffff & #f5f3ec */
+    --ink-muted: #56635b;
+    /* >= 5.5:1 di atas #ffffff & #f5f3ec */
     --ink-on-moss: #f4f7f4;
     --ink-on-moss-muted: #c2d4c9;
 
     --border-hairline: #dcd6ca;
     --border-strong: #c2b9a9;
 
-    --accent-green: #157347;    /* Earth Green, kontras >= 5.4:1 dengan putih */
+    --accent-green: #157347;
+    /* Earth Green, kontras >= 5.4:1 dengan putih */
     --accent-green-hover: #105c38;
     --accent-green-soft: #e2f1e8;
-    --accent-amber: #a15816;    /* Harvest Amber / Terracotta, kontras >= 5.0:1 */
+    --accent-amber: #a15816;
+    /* Harvest Amber / Terracotta, kontras >= 5.0:1 */
     --accent-amber-soft: #f7eadc;
     --accent-danger: #b42318;
     --accent-danger-soft: #fdecea;
@@ -66,7 +69,8 @@
 
         --ink-primary: #f0ede6;
         --ink-secondary: #c1ccc4;
-        --ink-muted: #98a89e;       /* >= 5.3:1 di atas #1a241f */
+        --ink-muted: #98a89e;
+        /* >= 5.3:1 di atas #1a241f */
         --ink-on-moss: #f4f7f4;
         --ink-on-moss-muted: #b5cbbd;
 
@@ -385,7 +389,7 @@ section[id] {
     -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent 85%);
 }
 
-.sg-hero > .container {
+.sg-hero>.container {
     position: relative;
     z-index: 1;
 }
@@ -879,7 +883,7 @@ section[id] {
     border: 1px solid var(--border-hairline);
 }
 
-.range-bar-row + .range-bar-row {
+.range-bar-row+.range-bar-row {
     margin-top: 0.9rem;
 }
 
@@ -1202,8 +1206,8 @@ section[id] {
         align-items: stretch !important;
     }
 
-    .sg-hero-actions > *,
-    .sg-download-actions > * {
+    .sg-hero-actions>*,
+    .sg-download-actions>* {
         width: 100%;
     }
 

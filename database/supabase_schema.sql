@@ -393,7 +393,7 @@ as $$
         where device_id = p_device_id
           and created_at >= (now() - interval '24 hours')
         order by log_id desc
-        limit 48
+        limit 24
       ) l
     ), (
       select coalesce(jsonb_agg(to_jsonb(l2) order by l2.log_id desc), '[]'::jsonb)
@@ -405,6 +405,26 @@ as $$
         limit 24
       ) l2
     )),
+    'hourly_logs', coalesce((
+      select jsonb_agg(to_jsonb(h) order by h.bucket_ts asc)
+      from (
+        select
+          date_trunc('hour', created_at) as bucket_ts,
+          round(avg(temperature)::numeric, 1) as avg_temp,
+          round(min(temperature)::numeric, 1) as min_temp,
+          round(max(temperature)::numeric, 1) as max_temp,
+          round(avg(soil_moisture)::numeric, 1) as avg_moisture,
+          round(min(soil_moisture)::numeric, 1) as min_moisture,
+          round(max(soil_moisture)::numeric, 1) as max_moisture,
+          (array_agg(water_level order by log_id desc))[1] as water_level,
+          count(*)::int as sample_count
+        from public.sensor_logs
+        where device_id = p_device_id
+          and created_at >= (now() - interval '24 hours')
+        group by 1
+        order by 1 asc
+      ) h
+    ), '[]'::jsonb),
     'daily_logs', coalesce((
       select jsonb_agg(to_jsonb(dl) order by dl.log_date desc)
       from (

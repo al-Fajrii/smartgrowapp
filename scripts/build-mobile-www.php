@@ -153,6 +153,7 @@ $defaultVars = [
     'water_icon'     => 'bi-hourglass-split',
     'recent_logs'    => [],
     'chart_logs'     => [],
+    'hourly_logs'    => [],
     'daily_logs'     => [],
 ];
 

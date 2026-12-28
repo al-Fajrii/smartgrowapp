@@ -71,6 +71,7 @@ class Home extends BaseController
         $thresholdRow = null;
         $controlsObj  = $controlModel->getDefaults($deviceId);
         $chart_logs   = [];
+        $hourly_logs  = [];
         $daily_logs   = [];
         $db_online    = true;
 
@@ -83,6 +84,7 @@ class Home extends BaseController
                 $thresholdRow = $thresholdModel->getByDevice($deviceId);
                 $controlsObj  = $controlModel->getByDevice($deviceId);
                 $chart_logs   = $sensorModel->getRecentLogs($deviceId, 24);
+                $hourly_logs  = $sensorModel->getHourlyHistoryLogs($deviceId, 24);
                 $daily_logs   = $sensorModel->getDailyHistoryLogs($deviceId, 30);
             } catch (\Throwable $e) {
                 $db_online = false;
@@ -130,6 +132,25 @@ class Home extends BaseController
                                 'soil_moisture' => isset($rawLog['soil_moisture']) ? round((float) $rawLog['soil_moisture'], 1) : 68.0,
                                 'water_level'   => trim((string) ($rawLog['water_level'] ?? 'Safe')),
                                 'created_at'    => SupabaseClient::formatLocalTimestamp(isset($rawLog['created_at']) ? (string) $rawLog['created_at'] : null),
+                            ];
+                        }
+                    }
+
+                    if (isset($bundle['hourly_logs']) && is_array($bundle['hourly_logs'])) {
+                        foreach ($bundle['hourly_logs'] as $rawHour) {
+                            if (! is_array($rawHour)) {
+                                continue;
+                            }
+                            $hourly_logs[] = (object) [
+                                'bucket_ts'    => SupabaseClient::formatLocalTimestamp(isset($rawHour['bucket_ts']) ? (string) $rawHour['bucket_ts'] : null),
+                                'avg_temp'     => isset($rawHour['avg_temp']) ? round((float) $rawHour['avg_temp'], 1) : 0.0,
+                                'min_temp'     => isset($rawHour['min_temp']) ? round((float) $rawHour['min_temp'], 1) : 0.0,
+                                'max_temp'     => isset($rawHour['max_temp']) ? round((float) $rawHour['max_temp'], 1) : 0.0,
+                                'avg_moisture' => isset($rawHour['avg_moisture']) ? round((float) $rawHour['avg_moisture'], 1) : 68.0,
+                                'min_moisture' => isset($rawHour['min_moisture']) ? round((float) $rawHour['min_moisture'], 1) : 68.0,
+                                'max_moisture' => isset($rawHour['max_moisture']) ? round((float) $rawHour['max_moisture'], 1) : 68.0,
+                                'water_level'  => trim((string) ($rawHour['water_level'] ?? 'Safe')),
+                                'sample_count' => isset($rawHour['sample_count']) ? (int) $rawHour['sample_count'] : 1,
                             ];
                         }
                     }
@@ -389,6 +410,7 @@ class Home extends BaseController
             'water_icon'        => $water_icon,
             'recent_logs'       => $recent_logs,
             'chart_logs'        => $chart_logs,
+            'hourly_logs'       => $hourly_logs,
             'daily_logs'        => $daily_logs,
         ];
     }
