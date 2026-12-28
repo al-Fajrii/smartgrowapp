@@ -9,6 +9,22 @@
       "destination": "/SmartGrow-Mobile.apk"
     },
     {
+      "source": "/login",
+      "destination": "/login/index.html"
+    },
+    {
+      "source": "/login/",
+      "destination": "/login/index.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/register/index.html"
+    },
+    {
+      "source": "/register/",
+      "destination": "/register/index.html"
+    },
+    {
       "source": "/mobile",
       "destination": "/mobile/index.html"
     },

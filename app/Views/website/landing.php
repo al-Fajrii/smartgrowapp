@@ -79,6 +79,10 @@
                         onclick="toggleSiteTheme()" aria-label="Ganti mode terang atau gelap" aria-pressed="false" title="Ganti tema">
                         <i class="bi bi-circle-half" aria-hidden="true"></i>
                     </button>
+                    <a href="<?= esc($login_url ?? site_url('login')) ?>" class="btn-sg-secondary btn-sg-nav">
+                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                        <span>Masuk</span>
+                    </a>
                     <a href="<?= esc($apk_url) ?>" class="btn-sg-primary btn-sg-nav" onclick="handleApkDownloadClick()">
                         <i class="bi bi-android2" aria-hidden="true"></i>
                         <span>Unduh APK</span>
@@ -549,6 +553,7 @@
                     <a href="#fitur">Fitur</a>
                     <a href="#spesifikasi">Perangkat</a>
                     <a href="#cara-pakai">Cara Pakai</a>
+                    <a href="<?= esc($login_url ?? site_url('login')) ?>">Masuk</a>
                     <a href="<?= esc($mobile_url) ?>">Demo Mobile</a>
                 </div>
             </div>

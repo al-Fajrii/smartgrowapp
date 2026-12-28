@@ -49,6 +49,36 @@
 </header>
 
 <div class="app-content-pad pt-3 pb-3">
+    <!-- 0. AKUN SMARTGROW & KELUAR (TERHUBUNG DENGAN HALAMAN LOGIN) -->
+    <div id="mobileAccountSection" class="d-none mb-4">
+        <div class="section-heading">
+            <span class="text-truncate"><i class="bi bi-person-circle me-1 text-success"></i>AKUN SMARTGROW</span>
+            <span class="section-pill-badge flex-shrink-0" id="settingsAccountModePill">Akun Aktif</span>
+        </div>
+
+        <div class="card chart-card border-0 mobile-account-card" id="cardMobileAccount">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="mobile-account-avatar is-lg flex-shrink-0" id="settingsAccountAvatar" aria-hidden="true">SG</span>
+                <div class="min-w-0 flex-grow-1">
+                    <div class="fw-bold text-truncate" style="font-size: 0.92rem; color: var(--tp-ink);" id="settingsAccountName">Pengguna SmartGrow</div>
+                    <div class="text-muted text-truncate" style="font-size: 0.75rem;" id="settingsAccountEmail">-</div>
+                    <div class="mobile-account-meta mt-1" id="settingsAccountMeta">Sesi aktif</div>
+                </div>
+            </div>
+
+            <div class="mobile-account-actions" id="settingsAccountActions">
+                <button type="button" id="btnSwitchToLogin" class="sim-btn sim-btn-primary d-none" onclick="goToLoginPage()">
+                    <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                    <span>Masuk / Daftar Akun</span>
+                </button>
+                <button type="button" id="btnLogoutAccount" class="sim-btn sim-btn-outline-red" onclick="logoutSmartGrowAccount()">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    <span id="btnLogoutAccountText">Keluar dari Akun</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 1. PERLINDUNGAN OTOMATIS -->
     <div class="section-heading">
         <span class="text-truncate"><i class="bi bi-shield-check me-1 text-success"></i>PERLINDUNGAN OTOMATIS</span>

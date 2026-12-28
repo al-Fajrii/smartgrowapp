@@ -6,6 +6,11 @@ on:
     branches:
       - main
       - master
+    paths-ignore:
+      - 'public/downloads/SmartGrow-Mobile.apk'
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -13,6 +18,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup PHP 8.2
         uses: shivammathur/setup-php@v2
@@ -61,3 +68,21 @@ jobs:
         with:
           name: SmartGrow-IoT-Prototype-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish Latest APK for Website & Vercel Download
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/SmartGrow-Mobile.apk
+          git checkout -- .
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          mkdir -p public/downloads
+          cp /tmp/SmartGrow-Mobile.apk public/downloads/SmartGrow-Mobile.apk
+          AUTHOR_NAME="$(git log -1 --format='%an')"
+          AUTHOR_EMAIL="$(git log -1 --format='%ae')"
+          git config user.name "${AUTHOR_NAME:-SmartGrow Maintainer}"
+          git config user.email "${AUTHOR_EMAIL:-noreply@users.noreply.github.com}"
+          if ! git diff --quiet -- public/downloads/SmartGrow-Mobile.apk; then
+            git add public/downloads/SmartGrow-Mobile.apk
+            git commit -m "chore(apk): auto-publish latest SmartGrow-Mobile.apk"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
