@@ -1498,16 +1498,6 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
         }
     }
 
-    const infoEl = document.getElementById('chartRangeInfoLabel');
-    if (infoEl && !isMonthly) {
-        if (isFallbackRecent) {
-            infoEl.textContent = 'Menampilkan catatan per menit terakhir (menunggu data hari ini)';
-        } else {
-            const endLbl = totalHoursToday >= 24 ? '23:59' : `${String(totalHoursToday).padStart(2, '0')}:00`;
-            infoEl.textContent = `Per 1 menit hari ini (00:00–${endLbl} WIB • ${totalHoursToday}/24 jam)`;
-        }
-    }
-
     updateChartStatsStrip(activeSeries, isMoisture);
 
     // Cari indeks titik data terakhir yang aktif (untuk sorotan titik live lembut)
@@ -1745,24 +1735,8 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
 
 function renderHistoryTable() {
     const tbody = document.getElementById('sensorLogTableBody');
-    const titleEl = document.getElementById('historyTableTitle');
-    const colHeaderEl = document.getElementById('historyColTimeHeader');
-    const infoEl = document.getElementById('chartRangeInfoLabel');
     if (!tbody) return;
-
     const isMonthly = (currentTimeRange === '30d');
-
-    if (titleEl) {
-        titleEl.innerHTML = isMonthly
-            ? '<i class="bi bi-calendar3 text-success me-1"></i>Ringkasan Harian (1 Bulan)'
-            : '<i class="bi bi-clock-history text-success me-1"></i>Catatan 24 Jam Terakhir';
-    }
-    if (colHeaderEl) {
-        colHeaderEl.textContent = isMonthly ? 'Tanggal' : 'Jam';
-    }
-    if (infoEl && isMonthly) {
-        infoEl.textContent = 'Rata-rata harian selama 30 hari terakhir';
-    }
 
     if (isMonthly) {
         if (!Array.isArray(latestDailyLogs) || latestDailyLogs.length === 0) {
