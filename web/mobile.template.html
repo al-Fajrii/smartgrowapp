@@ -480,6 +480,11 @@
 
             <div class="chart-live-box mb-0">
                 <canvas id="telemetryHistoryChart" aria-label="Grafik Perkembangan Suhu Udara dan Kelembaban Tanah"></canvas>
+                <div class="chart-empty-overlay d-none" id="chartEmptyOverlay">
+                    <i class="bi bi-graph-up text-muted"></i>
+                    <span id="chartEmptyText">Belum ada data hari ini</span>
+                    <small>Nyalakan perangkat untuk mulai merekam grafik per menit</small>
+                </div>
             </div>
         </div>
     </div>
