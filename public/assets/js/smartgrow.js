@@ -91,9 +91,14 @@ let latestActiveThreshold = {
 
 const CACHE_STORAGE_KEY = 'smartgrow_telemetry_cache_v4';
 const OFFLINE_FAILURE_THRESHOLD = 3;
+const LIVE_CARD_POLL_MS = 2000; // Polling ringan 2 dtk khusus indikator "Kondisi Kebun Saat Ini" (grafik tetap per 1 menit)
 
 let pollTimeoutId = null;
 let isPollingInFlight = false;
+let liveCardPollTimeoutId = null;
+let isLiveCardPollInFlight = false;
+let lastRenderedLogId = 0;
+let lastChartMinuteKey = '';
 let consecutiveFailures = 0;
 let currentPollIntervalMs = 5000;
 let telemetryChart = null;
@@ -1984,6 +1989,12 @@ function renderTelemetryAndThresholds(data, options = { isCachedHydration: false
 
     if (data.has_data) {
         hasRenderedRealData = true;
+        if (Number(data.log_id || 0) > lastRenderedLogId) {
+            lastRenderedLogId = Number(data.log_id || 0);
+        }
+        if (data.created_at && String(data.created_at).length >= 16) {
+            lastChartMinuteKey = String(data.created_at).slice(0, 16);
+        }
         if (!options.isCachedHydration) {
             saveTelemetryCache(data);
         }
@@ -2169,6 +2180,168 @@ function applyToggleVisual(name, isChecked) {
     statusEl.textContent = isChecked ? 'Menyala' : 'Mati';
     statusEl.className = `${isChecked ? 'text-success' : 'text-muted'} fw-semibold d-block text-truncate`;
     iconEl.classList.toggle('is-active', isChecked);
+}
+
+function applyLiveSensorRowToCards(row) {
+    if (!row || typeof row !== 'object') return;
+
+    const logId = Number(row.log_id || 0);
+    const createdWib = formatWibTimestamp(row.created_at);
+    const tempVal = Number(row.temperature ?? 0);
+    const moistureVal = Number(row.soil_moisture ?? 0);
+    const wlVal = String(row.water_level || 'Safe').trim();
+
+    const minTemp = Number(latestActiveThreshold.min_temp ?? 18.0);
+    const maxTemp = Number(latestActiveThreshold.max_temp ?? 28.0);
+    const minMoisture = Number(latestActiveThreshold.min_moisture ?? 60);
+    const maxMoisture = Number(latestActiveThreshold.max_moisture ?? 80);
+
+    const alerts = [];
+
+    let tempStatus = 'Suhu Ideal', tempTone = 'success', tempIcon = 'bi-check-circle-fill';
+    if (tempVal < minTemp) {
+        const veryCold = tempVal < (minTemp - 4.0);
+        tempStatus = veryCold ? 'Sangat Dingin!' : 'Terlalu Dingin';
+        tempTone = veryCold ? 'danger' : 'warning';
+        tempIcon = 'bi-thermometer-snow';
+        alerts.push(`Suhu udara terlalu dingin (${tempVal.toFixed(1)}°C)`);
+    } else if (tempVal > maxTemp) {
+        const veryHot = tempVal > (maxTemp + 3.0);
+        tempStatus = veryHot ? 'Sangat Panas!' : 'Terlalu Panas';
+        tempTone = veryHot ? 'danger' : 'warning';
+        tempIcon = 'bi-thermometer-sun';
+        alerts.push(`Suhu udara terlalu panas (${tempVal.toFixed(1)}°C)`);
+    }
+
+    let moistureStatus = 'Lembab Ideal', moistureTone = 'success', moistureIcon = 'bi-check-circle-fill';
+    if (moistureVal < minMoisture) {
+        const veryDry = moistureVal < Math.max(20, minMoisture - 18);
+        moistureStatus = veryDry ? 'Sangat Kering!' : 'Tanah Kering';
+        moistureTone = veryDry ? 'danger' : 'warning';
+        moistureIcon = 'bi-exclamation-triangle-fill';
+        alerts.push(`Kelembaban tanah kurang (${Math.round(moistureVal)}%)`);
+    } else if (moistureVal > maxMoisture) {
+        moistureStatus = 'Terlalu Basah';
+        moistureTone = 'warning';
+        moistureIcon = 'bi-moisture';
+        alerts.push(`Media tanah terlalu basah (${Math.round(moistureVal)}%)`);
+    }
+
+    const wlLow = wlVal.toLowerCase();
+    let waterStatus = 'Aman', waterTone = 'success', waterIcon = 'bi-droplet-fill';
+    if (wlLow === 'low') {
+        waterStatus = 'Segera Isi Air';
+        waterTone = 'warning';
+        waterIcon = 'bi-exclamation-triangle-fill';
+        alerts.push('Air di dalam tangki mulai menipis');
+    } else if (wlLow === 'empty') {
+        waterStatus = 'Tangki Kosong!';
+        waterTone = 'danger';
+        waterIcon = 'bi-x-octagon-fill';
+        alerts.push('Air tangki habis! Pompa dimatikan otomatis demi keamanan.');
+    }
+
+    const tf = evaluateTankFlushJs(
+        latestControlsState.last_tank_flush_at || getTodayWibDateStr(),
+        latestControlsState.tank_flush_interval_days || 14
+    );
+    if (tf.is_due) {
+        alerts.push(`Waktunya ganti air tandon (sudah ${tf.days_since} hari) agar sayur tetap segar`);
+    }
+
+    hasRenderedRealData = true;
+    if (logId > lastRenderedLogId) {
+        lastRenderedLogId = logId;
+    }
+    markConnectionSuccess();
+
+    const tsEl = document.getElementById('lastTimestampLabel');
+    if (tsEl && createdWib && createdWib.length >= 16) {
+        tsEl.textContent = createdWib.slice(11, 16) + ' WIB';
+    }
+
+    const alertCount = alerts.length;
+    const heroHealthChip = document.getElementById('heroHealthChip');
+    const heroHealthIcon = document.getElementById('heroHealthIcon');
+    const heroHealthText = document.getElementById('heroHealthText');
+    if (heroHealthChip && heroHealthIcon && heroHealthText) {
+        const isGood = alertCount === 0;
+        heroHealthChip.className = `hero-chip ${isGood ? 'is-good' : 'is-warn'}`;
+        heroHealthIcon.className = `bi ${isGood ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'}`;
+        heroHealthText.textContent = isGood ? 'Semua Kondisi Sudah Aman' : `${alertCount} Kondisi Perlu Dicek`;
+    }
+
+    const alertBanner = document.getElementById('extremeAlertBanner');
+    const alertText = document.getElementById('extremeAlertText');
+    if (alertBanner && alertText) {
+        const showAlerts = Boolean(latestControlsState.alert_extreme_enabled) && alertCount > 0;
+        alertBanner.classList.toggle('d-none', !showAlerts);
+        if (showAlerts) {
+            alertText.textContent = alerts.join(' • ');
+        }
+    }
+
+    // Update HANYA 3 kartu Kondisi Kebun Saat Ini (Grafik tetap per 1 menit)
+    updateCardUI('cardBoxTemp', tempTone, 'valTemp', tempVal.toFixed(1), 'iconTemp', tempIcon, 'textTemp', tempStatus);
+    updateCardUI('cardBoxMoisture', moistureTone, 'valMoisture', String(Math.round(moistureVal)), 'iconMoisture', moistureIcon, 'textMoisture', moistureStatus);
+    updateCardUI('cardBoxWater', waterTone, 'valWater', translateWaterLevel(wlVal), 'iconWater', waterIcon, 'textWater', waterStatus);
+
+    // Jika menit WIB berganti, segarkan bundle penuh agar grafik 1-menitan ikut bertambah
+    const minuteKey = createdWib && createdWib.length >= 16 ? createdWib.slice(0, 16) : '';
+    if (minuteKey && lastChartMinuteKey && minuteKey !== lastChartMinuteKey && !isPollingInFlight) {
+        lastChartMinuteKey = minuteKey;
+        fetchLiveTelemetry(false);
+    }
+}
+
+async function fetchFastLiveSensorCard() {
+    if (isLiveCardPollInFlight || isPollingInFlight || document.hidden || !hasSupabaseDirectConfig()) return;
+    isLiveCardPollInFlight = true;
+
+    try {
+        const cfg = getConfig();
+        const devId = cfg.deviceId || 'SG-LITE-001';
+        const url = cfg.supabaseUrl.replace(/\/+$/, '')
+            + `/rest/v1/sensor_logs?device_id=eq.${encodeURIComponent(devId)}`
+            + '&select=log_id,temperature,soil_moisture,water_level,created_at&order=log_id.desc&limit=1';
+
+        const res = await fetchWithTimeout(url, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'apikey': cfg.supabaseKey,
+                'Authorization': 'Bearer ' + cfg.supabaseKey
+            },
+            cache: 'no-store'
+        }, 4500);
+
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+            const latestRow = rows[0];
+            const incomingId = Number(latestRow.log_id || 0);
+            if (!hasRenderedRealData || incomingId > lastRenderedLogId) {
+                applyLiveSensorRowToCards(latestRow);
+            } else {
+                markConnectionSuccess();
+            }
+        }
+    } catch (e) {
+        // Biarkan polling penuh yang menentukan status offline agar tidak mudah kedip
+    } finally {
+        isLiveCardPollInFlight = false;
+    }
+}
+
+function scheduleNextLiveCardPoll(delayMs = LIVE_CARD_POLL_MS) {
+    if (liveCardPollTimeoutId) clearTimeout(liveCardPollTimeoutId);
+    if (!hasSupabaseDirectConfig()) return;
+    liveCardPollTimeoutId = setTimeout(async () => {
+        if (!document.hidden) {
+            await fetchFastLiveSensorCard();
+        }
+        scheduleNextLiveCardPoll(LIVE_CARD_POLL_MS);
+    }, delayMs);
 }
 
 function scheduleNextPoll(delayMs = currentPollIntervalMs) {
@@ -3753,6 +3926,7 @@ function bootMobileDashboardOnce() {
 
     fetchLiveTelemetry(false).finally(() => {
         scheduleNextPoll(currentPollIntervalMs);
+        scheduleNextLiveCardPoll(LIVE_CARD_POLL_MS);
     });
 }
 
@@ -3779,6 +3953,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden && mobileAppBooted) {
+            fetchFastLiveSensorCard();
             fetchLiveTelemetry(false);
         }
     });
