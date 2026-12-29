@@ -77,9 +77,9 @@ const int SOIL_WET_VAL     = 1300; // Nilai ADC saat probe dicelup air (100%)
 const int ADC_SAMPLE_COUNT = 5;    // Filter median 5 sampel cepat (~2.5ms) agar bebas noise pompa
 
 // Kalibrasi Tangki Air Ultrasonik HC-SR04 (dalam cm)
-const float TANK_HEIGHT_CM     = 25.0f; // Jarak dari mata sensor ke dasar tangki kosong
-const float MIN_WATER_LEVEL_CM = 4.0f;  // < 4 cm  => "Empty" (Auto-Cutoff Pompa)
-const float LOW_WATER_LEVEL_CM = 10.0f; // < 10 cm => "Low"   (Segera Isi Air)
+const float TANK_HEIGHT_CM     = 13.0f; // Jarak maksimal dari mata sensor ke dasar tangki kosong (13 cm)
+const float MIN_WATER_LEVEL_CM = 2.5f;  // Tinggi air < 2.5 cm (jarak > 10.5 cm) => "Empty" (Auto-Cutoff Pompa)
+const float LOW_WATER_LEVEL_CM = 6.0f;  // Tinggi air < 6.0 cm (jarak > 7.0 cm)  => "Low"   (Segera Isi Air)
 const uint8_t WATER_DEBOUNCE_COUNT = 2; // Konfirmasi 2 pembacaan (~200ms) agar anti-flicker & tetap cepat
 
 // Interval operasional (responsif & non-blocking)
@@ -355,9 +355,9 @@ float readWaterLevelCmFast() {
 // Konversi ketinggian air (cm) HC-SR04 -> enum database Supabase ('Safe' | 'Low' | 'Empty')
 const char* mapWaterLevelRaw(float waterCm) {
   if (waterCm < 0.0f)               return "Safe";  // Abaikan timeout ultrasonik sementara
-  if (waterCm < MIN_WATER_LEVEL_CM) return "Empty"; // < 4 cm  -> Tangki Kosong (Auto-Cutoff)
-  if (waterCm < LOW_WATER_LEVEL_CM) return "Low";   // < 10 cm -> Segera Isi Air
-  return "Safe";                                    // >= 10 cm -> Penuh / Aman
+  if (waterCm < MIN_WATER_LEVEL_CM) return "Empty"; // < 2.5 cm (jarak > 10.5 cm) -> Tangki Kosong (Auto-Cutoff)
+  if (waterCm < LOW_WATER_LEVEL_CM) return "Low";   // < 6.0 cm (jarak > 7.0 cm)  -> Segera Isi Air
+  return "Safe";                                    // >= 6.0 cm (jarak <= 7.0 cm) -> Penuh / Aman
 }
 
 // Debounce 2 sampel berturut-turut (~200ms) agar pompa tidak bolak-balik ON/OFF karena riak air

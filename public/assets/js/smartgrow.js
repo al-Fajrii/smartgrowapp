@@ -1684,8 +1684,9 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
             grid: { display: false },
             afterBuildTicks: isMonthly ? undefined : (axis) => {
                 const chartInst = axis.chart;
-                if (chartInst.$isMonthly) return;
-                const hrs = chartInst.$totalHours || 1;
+                const monthlyFlag = (chartInst.$isMonthly !== undefined) ? chartInst.$isMonthly : isMonthly;
+                if (monthlyFlag) return;
+                const hrs = chartInst.$totalHours || totalHoursToday || 1;
                 const maxIdx = Math.max(0, (axis.max ?? (hrs * 60 - 1)));
                 const tickVals = [];
                 if (hrs === 1) {
@@ -1699,7 +1700,8 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
                         if (idx <= maxIdx) tickVals.push(idx);
                     }
                     const lastIdx = hrs * 60 - 1;
-                    if (lastIdx - (tickVals[tickVals.length - 1] ?? 0) >= 45 && lastIdx <= maxIdx) {
+                    const minGapForLastTick = Math.max(45, Math.round(maxIdx * 0.16));
+                    if (lastIdx - (tickVals[tickVals.length - 1] ?? 0) >= minGapForLastTick && lastIdx <= maxIdx) {
                         tickVals.push(lastIdx);
                     }
                 }
