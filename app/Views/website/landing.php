@@ -20,7 +20,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- Design System Organic Biophilic SmartGrow -->
-    <link href="<?= base_url('assets/css/website.css') ?>?v=2" rel="stylesheet">
+    <link href="<?= base_url('assets/css/website.css') ?>?v=3" rel="stylesheet">
 
     <!-- Terapkan preferensi tema sebelum render untuk mencegah flicker -->
     <script>
@@ -56,9 +56,11 @@
             </a>
 
             <div class="d-flex align-items-center gap-2 d-lg-none">
-                <button type="button" class="sg-icon-btn" id="themeToggleMobile" onclick="toggleSiteTheme()"
+                <button type="button" class="sg-theme-switch" id="themeToggleMobile" onclick="toggleSiteTheme()"
                     aria-label="Ganti mode terang atau gelap" aria-pressed="false" title="Ganti tema">
-                    <i class="bi bi-circle-half" aria-hidden="true"></i>
+                    <span class="sg-theme-knob" aria-hidden="true"></span>
+                    <span class="sg-theme-track-icon is-sun" aria-hidden="true"><i class="bi bi-sun-fill"></i></span>
+                    <span class="sg-theme-track-icon is-moon" aria-hidden="true"><i class="bi bi-moon-stars-fill"></i></span>
                 </button>
                 <button class="navbar-toggler sg-toggler shadow-none" type="button" data-bs-toggle="collapse"
                     data-bs-target="#sgNavbarMenu" aria-controls="sgNavbarMenu" aria-expanded="false"
@@ -74,9 +76,11 @@
                     <li class="nav-item"><a class="nav-link sg-nav-link" href="#unduh">Unduh APK</a></li>
                 </ul>
                 <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="sg-icon-btn d-none d-lg-inline-flex" id="themeToggleDesktop"
+                    <button type="button" class="sg-theme-switch d-none d-lg-inline-flex" id="themeToggleDesktop"
                         onclick="toggleSiteTheme()" aria-label="Ganti mode terang atau gelap" aria-pressed="false" title="Ganti tema">
-                        <i class="bi bi-circle-half" aria-hidden="true"></i>
+                        <span class="sg-theme-knob" aria-hidden="true"></span>
+                        <span class="sg-theme-track-icon is-sun" aria-hidden="true"><i class="bi bi-sun-fill"></i></span>
+                        <span class="sg-theme-track-icon is-moon" aria-hidden="true"><i class="bi bi-moon-stars-fill"></i></span>
                     </button>
                     <a href="<?= esc($login_url ?? site_url('login')) ?>" class="btn-sg-secondary btn-sg-nav">
                         <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
@@ -139,7 +143,7 @@
 
                     <!-- INTERACTIVE PHONE PREVIEW -->
                     <div class="col-lg-6">
-                        <div class="preview-wrap">
+                        <div class="preview-wrap" id="previewWrap">
                             <div class="preview-switcher" id="previewSwitcher" role="tablist" aria-label="Pilih simulasi tampilan aplikasi" onkeydown="handlePreviewTabKeydown(event)">
                                 <span class="preview-switcher-thumb" id="previewSwitcherThumb" aria-hidden="true"></span>
                                 <button type="button" class="preview-tab active" role="tab" aria-selected="true"
@@ -244,7 +248,8 @@
                                                 </defs>
                                                 <line x1="0" y1="22" x2="260" y2="22" stroke="rgba(96,113,104,0.32)" stroke-width="1" stroke-dasharray="3 3"/>
                                                 <path id="mockChartArea" d="M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 254 15 L254 40 L0 40 Z" fill="url(#mockAreaGrad)"/>
-                                                <path id="mockChartPath" d="M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 254 15" stroke="currentColor" class="sg-brand-accent" stroke-width="2" stroke-linecap="round"/>
+                                                <path id="mockChartPath" class="sg-brand-accent mock-line-draw" d="M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 254 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                                <circle id="mockChartPulse" class="mock-chart-pulse-ring" cx="254" cy="15" r="3" fill="none" stroke="#188655" stroke-width="1.5"/>
                                                 <circle id="mockChartDot" cx="254" cy="15" r="3" fill="#ffffff" stroke="#188655" stroke-width="2"/>
                                             </svg>
                                         </div>
@@ -572,11 +577,10 @@
 
         function updateThemeUI(theme) {
             var isDark = (theme === 'dark');
-            var iconCls = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
             ['themeToggleMobile', 'themeToggleDesktop'].forEach(function (id) {
                 var btn = document.getElementById(id);
                 if (btn) {
-                    btn.innerHTML = '<i class="' + iconCls + '" aria-hidden="true"></i>';
+                    btn.classList.toggle('is-dark', isDark);
                     btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
                 }
             });
@@ -672,8 +676,17 @@
 
             var chartArea = document.getElementById('mockChartArea');
             var chartDot = document.getElementById('mockChartDot');
+            var chartPulse = document.getElementById('mockChartPulse');
             var iconBoxTemp = document.getElementById('mockIconBoxTemp');
             var iconBoxWater = document.getElementById('mockIconBoxWater');
+            var previewWrap = document.getElementById('previewWrap');
+            if (previewWrap) previewWrap.classList.toggle('is-alert-mode', mode === 'alert');
+
+            if (chartPath) {
+                chartPath.classList.remove('mock-line-draw');
+                void chartPath.getBoundingClientRect();
+                chartPath.classList.add('mock-line-draw');
+            }
 
             if (mode === 'alert') {
                 alertBanner.classList.remove('d-none');
@@ -702,6 +715,10 @@
                     chartDot.setAttribute('cy', '6');
                     chartDot.setAttribute('stroke', 'var(--accent-danger)');
                 }
+                if (chartPulse) {
+                    chartPulse.setAttribute('cy', '6');
+                    chartPulse.setAttribute('stroke', 'var(--accent-danger)');
+                }
             } else {
                 alertBanner.classList.add('d-none');
                 cardTemp.className = 'mock-sensor-box';
@@ -728,6 +745,10 @@
                 if (chartDot) {
                     chartDot.setAttribute('cy', '15');
                     chartDot.setAttribute('stroke', 'var(--accent-green)');
+                }
+                if (chartPulse) {
+                    chartPulse.setAttribute('cy', '15');
+                    chartPulse.setAttribute('stroke', 'var(--accent-green)');
                 }
             }
         }
@@ -767,6 +788,44 @@
             window.addEventListener('resize', function () {
                 movePreviewThumb(document.querySelector('#previewSwitcher .preview-tab.active'));
             });
+
+            // Navbar elevasi halus saat halaman di-scroll
+            var navbarEl = document.querySelector('.sg-navbar');
+            if (navbarEl) {
+                var syncNavbarScroll = function () {
+                    navbarEl.classList.toggle('is-scrolled', window.scrollY > 12);
+                };
+                syncNavbarScroll();
+                window.addEventListener('scroll', syncNavbarScroll, { passive: true });
+            }
+
+            // Denyut live halus pada angka sensor demo HP (mode Normal) agar terasa hidup
+            var mockLiveSamples = [
+                { t: '24.5', m: '72' },
+                { t: '24.6', m: '73' },
+                { t: '24.4', m: '72' },
+                { t: '24.7', m: '71' }
+            ];
+            var mockSampleIdx = 0;
+            setInterval(function () {
+                if (document.hidden || currentPreviewMode !== 'normal') return;
+                mockSampleIdx = (mockSampleIdx + 1) % mockLiveSamples.length;
+                var s = mockLiveSamples[mockSampleIdx];
+                var vt = document.getElementById('mockValTemp');
+                var vm = document.getElementById('mockValMoist');
+                if (vt) {
+                    vt.innerHTML = s.t + '<small>°C</small>';
+                    vt.classList.remove('mock-val-pop');
+                    void vt.offsetWidth;
+                    vt.classList.add('mock-val-pop');
+                }
+                if (vm) {
+                    vm.innerHTML = s.m + '<small>%</small>';
+                    vm.classList.remove('mock-val-pop');
+                    void vm.offsetWidth;
+                    vm.classList.add('mock-val-pop');
+                }
+            }, 3400);
 
             // Deteksi iPhone / iPad
             var ua = navigator.userAgent || '';
