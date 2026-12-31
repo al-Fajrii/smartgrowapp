@@ -153,12 +153,12 @@
                     <i class="bi bi-water"></i>
                 </span>
                 <div class="min-w-0">
-                    <div class="control-item-title">Pompa Penyiraman &amp; Air</div>
+                    <div class="control-item-title">Pompa Air</div>
                     <small class="<?= ($pumpAuto && $pumpOn) ? 'text-success' : 'text-muted' ?> fw-semibold d-block text-truncate"
                         id="statusPompaAir" style="font-size: 0.72rem;">
                         <?= $pumpAuto
-                            ? ($pumpOn ? 'Menyiram Otomatis (Tanah < ' . esc($th['min_moisture'] ?? 60) . '%)' : 'Siaga Otomatis (Aktif < ' . esc($th['min_moisture'] ?? 60) . '%)')
-                            : 'Mode Manual (Otomasi Nonaktif)' ?>
+                            ? ($pumpOn ? 'Menyiram Otomatis (< ' . esc($th['min_moisture'] ?? 60) . '%)' : 'Siaga Otomatis (< ' . esc($th['min_moisture'] ?? 60) . '%)')
+                            : 'Mode Manual' ?>
                     </small>
                 </div>
             </div>
@@ -199,7 +199,7 @@
             <div class="light-hours-wrap <?= $lightAuto ? '' : 'is-manual-dim' ?>" id="lightHoursWrap">
                 <div class="light-hours-grid">
                     <div class="light-hour-box">
-                        <label for="selectLightOnHour" class="light-hour-label">Mulai Menyala</label>
+                        <label for="selectLightOnHour" class="light-hour-label">Nyala</label>
                         <select id="selectLightOnHour" class="form-select form-select-sm light-hour-select"
                             onchange="updateLightScheduleHours()">
                             <?php for ($h = 0; $h < 24; $h++): ?>
@@ -210,7 +210,7 @@
                         </select>
                     </div>
                     <div class="light-hour-box">
-                        <label for="selectLightOffHour" class="light-hour-label">Mulai Istirahat Gelap</label>
+                        <label for="selectLightOffHour" class="light-hour-label">Mati</label>
                         <select id="selectLightOffHour" class="form-select form-select-sm light-hour-select"
                             onchange="updateLightScheduleHours()">
                             <?php for ($h = 0; $h < 24; $h++): ?>
@@ -230,7 +230,7 @@
 
     <!-- 2. UMUR TANAM (HST) & HITUNG MUNDUR PANEN -->
     <div class="section-heading">
-        <span class="text-truncate"><i class="bi bi-calendar2-heart me-1 text-success"></i>UMUR TANAM &amp; JADWAL PANEN</span>
+        <span class="text-truncate"><i class="bi bi-calendar2-heart me-1 text-success"></i>UMUR &amp; PANEN</span>
         <span class="section-pill-badge flex-shrink-0" id="ctrlStagePillBadge"><?= esc($gr['stage_label']) ?></span>
     </div>
 
@@ -256,13 +256,12 @@
             <div class="growth-card-fill" id="ctrlGrowthFill" style="width: <?= esc($gr['progress_pct']) ?>%;"></div>
         </div>
 
-        <p class="growth-stage-note mb-3" id="ctrlStageDesc">
+        <p class="growth-stage-note d-none" id="ctrlStageDesc">
             <i class="bi bi-info-circle-fill text-success me-1"></i><?= esc($gr['stage_desc']) ?>
         </p>
 
         <!-- Pilihan Cepat 3 Fase Pertumbuhan -->
-        <div class="growth-subcaption mb-2">Sesuaikan tahap pertumbuhan tanaman saat ini:</div>
-        <div class="growth-stages-grid mb-3" id="ctrlStagesGrid">
+        <div class="growth-stages-grid mt-3 mb-3" id="ctrlStagesGrid">
             <?php foreach (($gr['stages'] ?? []) as $idx => $st):
                 $isStAct = ((int) ($gr['stage_index'] ?? 0) === $idx);
                 $stKey   = $st['key'] ?? 'bibit';
@@ -295,14 +294,11 @@
         </div>
     </div>
 
-    <!-- 3. KATALOG REKOMENDASI RISET MENDALAM (TERKUNCI STANDAR ILMIAH) -->
-    <div class="section-heading mb-1">
-        <span class="text-truncate"><i class="bi bi-patch-check-fill me-1 text-success"></i>REKOMENDASI RISET MENDALAM</span>
-        <span class="section-pill-badge flex-shrink-0"><i class="bi bi-award-fill me-1"></i>Teruji Riset</span>
+    <!-- 3. KATALOG REKOMENDASI RISET -->
+    <div class="section-heading mb-2">
+        <span class="text-truncate"><i class="bi bi-patch-check-fill me-1 text-success"></i>PRESET TANAMAN</span>
+        <span class="section-pill-badge flex-shrink-0"><i class="bi bi-award-fill me-1"></i>Riset</span>
     </div>
-    <p class="preset-section-subnote mb-2">
-        Parameter suhu udara dan kelembaban tanah ideal telah dikalibrasi melalui riset agronomi.
-    </p>
 
     <div class="preset-catalog-list mb-3" id="researchPresetCardsContainer">
         <?php foreach ($researchPresets as $pKey => $pItem):
@@ -350,19 +346,16 @@
     <div class="preset-section-divider"></div>
 
     <!-- 4. KATALOG PRESET KUSTOM PENGGUNA (CRUD: TAMBAH, PILIH, EDIT, HAPUS) -->
-    <div class="section-heading mb-1">
+    <div class="section-heading mb-2">
         <div class="d-flex align-items-center gap-2 min-w-0">
-            <span class="text-truncate"><i class="bi bi-sliders2 me-1 text-success"></i>PRESET KUSTOM SAYA</span>
+            <span class="text-truncate"><i class="bi bi-sliders2 me-1 text-success"></i>PRESET KUSTOM</span>
             <span class="custom-count-pill" id="customPresetCountBadge"><?= count($customPresets) ?></span>
         </div>
         <button type="button" class="btn-add-preset flex-shrink-0" onclick="openPresetModal()">
             <i class="bi bi-plus-lg"></i>
-            <span>Tambah Preset</span>
+            <span>Tambah</span>
         </button>
     </div>
-    <p class="preset-section-subnote mb-2">
-        Racik dan kelola sendiri target suhu udara, kelembaban tanah, serta usia panen untuk jenis tanaman lainnya.
-    </p>
 
     <div class="preset-catalog-list mb-4" id="customPresetCardsContainer">
         <?php if (empty($customPresets)): ?>
@@ -372,11 +365,11 @@
                 </div>
                 <div class="preset-empty-title">Belum Ada Preset Kustom</div>
                 <p class="preset-empty-desc">
-                    Tambahkan preset racikan sendiri (misal Kangkung, Bayam, Cabai, atau Melon) sesuai kebutuhan kebun Anda.
+                    Buat target suhu &amp; kelembaban tanaman sendiri.
                 </p>
                 <button type="button" class="sim-btn sim-btn-outline-green btn-sm px-3" onclick="openPresetModal()">
                     <i class="bi bi-plus-circle"></i>
-                    <span>Buat Preset Kustom Pertama</span>
+                    <span>Buat Preset</span>
                 </button>
             </div>
         <?php else: ?>
@@ -441,42 +434,28 @@
 
     <!-- 5. RINGKASAN TARGET TANAMAN YANG SEDANG AKTIF -->
     <div class="forest-summary-bar mb-3">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
             <div class="fw-bold text-truncate" style="font-size: 0.88rem;" id="presetDetailTitle">
                 Target <?= esc($curPreset['name']) ?>
             </div>
             <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                <span class="code-chip-dark" id="summaryOriginChip"><?= $isCurBuiltin ? 'Riset Mendalam' : 'Preset Kustom' ?></span>
+                <span class="code-chip-dark" id="summaryOriginChip"><?= $isCurBuiltin ? 'Riset' : 'Kustom' ?></span>
                 <span class="code-chip-dark" id="summaryStageChip"><?= esc($gr['stage_base_label']) ?></span>
             </div>
         </div>
-        <p class="mb-2" style="font-size: 0.74rem; color: rgba(246, 255, 249, 0.84); line-height: 1.45;"
-            id="presetDetailDesc">
+        <p class="d-none" id="presetDetailDesc">
             <?= esc($curPreset['desc']) ?>
         </p>
 
         <div class="threshold-db-grid threshold-db-grid-2">
             <div class="threshold-db-cell">
-                <small>Target Suhu Udara</small>
+                <small>Suhu Ideal</small>
                 <strong id="dbCellTemp"><?= esc($th['min_temp'] ?? '18.0') ?>–<?= esc($th['max_temp'] ?? '28.0') ?>°C</strong>
             </div>
             <div class="threshold-db-cell">
-                <small>Kelembaban Tanah</small>
+                <small>Tanah Ideal</small>
                 <strong id="dbCellMoisture"><?= esc($th['min_moisture'] ?? 60) ?>–<?= esc($th['max_moisture'] ?? 80) ?>%</strong>
             </div>
-        </div>
-    </div>
-
-    <!-- Catatan Ramah Rumah Tangga -->
-    <div class="preset-research-note">
-        <i class="bi bi-shield-check text-success fs-5 flex-shrink-0 mt-1"></i>
-        <div>
-            <div class="fw-bold mb-1" style="font-size: 0.78rem; color: var(--tp-ink);">
-                Pemantauan Iklim Mikro &amp; Penyiraman Otomatis
-            </div>
-            <p class="mb-0" style="font-size: 0.73rem; color: var(--tp-muted); line-height: 1.5;">
-                Sistem otomatis memantau kestabilan suhu udara sekitar tanaman serta menyiram saat kelembaban media turun di bawah target ideal.
-            </p>
         </div>
     </div>
 </div>

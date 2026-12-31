@@ -73,7 +73,7 @@
         </span>
         <div class="min-w-0">
             <h1 class="brand-title text-truncate">Smart<span class="text-success">Grow</span></h1>
-            <small class="header-submeta text-truncate d-block">Pemantauan Kebun Hidroponik</small>
+            <small class="header-submeta text-truncate d-block">Hidroponik Pintar</small>
         </div>
     </div>
 
@@ -111,21 +111,21 @@
     </div>
 
     <!-- Kartu Utama Ringkasan Kebun & Profil Tanaman -->
-    <div class="forest-summary-bar mb-3">
-        <div class="d-flex align-items-start justify-content-between gap-2">
+    <div class="forest-summary-bar mb-3 sg-anim-in" style="--anim-delay: 0ms;">
+        <div class="d-flex align-items-center justify-content-between gap-2">
             <div class="min-w-0">
-                <div class="forest-eyebrow">PROFIL PERAWATAN TANAMAN</div>
-                <div class="fw-bold text-truncate" style="font-size: 1.02rem; line-height: 1.25;"
+                <div class="forest-eyebrow">TANAMAN AKTIF</div>
+                <div class="fw-bold text-truncate" style="font-size: 1.06rem; line-height: 1.25;"
                     id="activePresetLabel">
                     <?= esc($curPreset['name']) ?>
                 </div>
-                <div class="forest-guide-note" id="activePresetGuide">
-                    <?= esc($curPreset['guide'] ?? 'Pemantauan otomatis suhu udara & kelembaban tanah') ?>
+                <div class="forest-guide-note d-none" id="activePresetGuide">
+                    <?= esc($curPreset['guide'] ?? '') ?>
                 </div>
             </div>
             <button type="button" onclick="switchScreen('screen-control')" class="btn-hero-action flex-shrink-0">
                 <i class="bi bi-sliders"></i>
-                <span>Pilih Tanaman</span>
+                <span>Ganti</span>
             </button>
         </div>
 
@@ -173,12 +173,12 @@
 
     <!-- KARTU KONDISI LINGKUNGAN & AIR (MOBILE 2+1 PRESISI) -->
     <div class="section-heading">
-        <span class="text-truncate"><i class="bi bi-thermometer-half me-1 text-success"></i>KONDISI KEBUN SAAT INI</span>
+        <span class="text-truncate"><i class="bi bi-thermometer-half me-1 text-success"></i>KONDISI SAAT INI</span>
     </div>
 
     <div class="telemetry-grid mb-4">
         <!-- Kartu 1: SUHU UDARA (°C) -->
-        <div class="card telemetry-card border-0 tone-card-<?= esc($temp_tone ?? 'success') ?>" id="cardBoxTemp">
+        <div class="card telemetry-card border-0 sg-anim-in tone-card-<?= esc($temp_tone ?? 'success') ?>" id="cardBoxTemp" style="--anim-delay: 60ms;">
             <div class="telemetry-card-top">
                 <span class="telemetry-icon-wrap">
                     <i class="bi bi-thermometer-half"></i>
@@ -202,7 +202,7 @@
         </div>
 
         <!-- Kartu 2: KELEMBABAN TANAH (%) -->
-        <div class="card telemetry-card border-0 tone-card-<?= esc($moisture_tone ?? 'success') ?>" id="cardBoxMoisture">
+        <div class="card telemetry-card border-0 sg-anim-in tone-card-<?= esc($moisture_tone ?? 'success') ?>" id="cardBoxMoisture" style="--anim-delay: 110ms;">
             <div class="telemetry-card-top">
                 <span class="telemetry-icon-wrap">
                     <i class="bi bi-moisture"></i>
@@ -226,7 +226,7 @@
         </div>
 
         <!-- Kartu 3: ISI TANGKI AIR (Full Width Mobile Card) -->
-        <div class="card telemetry-card telemetry-card-wide border-0 tone-card-<?= esc($water_tone ?? 'success') ?>" id="cardBoxWater">
+        <div class="card telemetry-card telemetry-card-wide border-0 sg-anim-in tone-card-<?= esc($water_tone ?? 'success') ?>" id="cardBoxWater" style="--anim-delay: 160ms;">
             <div class="telemetry-wide-left">
                 <span class="telemetry-icon-wrap telemetry-icon-lg">
                     <i class="bi bi-droplet-half"></i>
@@ -237,7 +237,6 @@
                 </div>
             </div>
             <div class="telemetry-wide-right">
-                <span class="threshold-target-pill mb-1">Tandon Utama</span>
                 <span class="telemetry-status" id="badgeWater">
                     <i class="bi <?= esc($water_icon ?? 'bi-droplet-fill') ?> flex-shrink-0" id="iconWater"></i>
                     <span class="text-truncate" id="textWater"><?= esc($water_status ?? 'Aman') ?></span>

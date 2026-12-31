@@ -2,13 +2,13 @@
      MENU RIWAYAT (MOBILE-ONLY): GRAFIK 24 JAM & 1 BULAN + TABEL RINGKASAN
      ========================================================================== -->
 <div class="app-content-pad pb-3">
-    <div id="section-riwayat" class="card chart-card border-0 mb-3">
+    <div id="section-riwayat" class="card chart-card border-0 mb-3 sg-anim-in" style="--anim-delay: 200ms;">
         <!-- Grafik Perkembangan Suhu Udara & Kelembaban Tanah -->
         <div class="d-flex flex-column">
             <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                 <div class="min-w-0">
                     <h2 class="h6 fw-extrabold mb-0" style="font-size: 0.85rem; font-weight: 800; letter-spacing: 0.02em;">
-                        GRAFIK SUHU UDARA &amp; TANAH
+                        GRAFIK SENSOR
                     </h2>
                 </div>
                 <small class="text-muted flex-shrink-0 fw-semibold" style="font-size: 0.68rem;" id="lastTimestampLabel">
@@ -62,14 +62,14 @@
                 <div class="chart-empty-overlay d-none" id="chartEmptyOverlay">
                     <i class="bi bi-graph-up text-muted"></i>
                     <span id="chartEmptyText">Belum ada data hari ini</span>
-                    <small>Nyalakan perangkat untuk mulai merekam grafik per menit</small>
+                    <small>Nyalakan alat untuk mulai merekam</small>
                 </div>
             </div>
         </div>
     </div>
 
-    <button type="button" onclick="switchScreen('screen-control')" class="btn-cta-control w-100">
-        <span><i class="bi bi-sliders me-2"></i>Atur Tanaman &amp; Peralatan Kebun</span>
+    <button type="button" onclick="switchScreen('screen-control')" class="btn-cta-control w-100 sg-anim-in" style="--anim-delay: 240ms;">
+        <span><i class="bi bi-sliders me-2"></i>Atur Kebun</span>
         <i class="bi bi-chevron-right"></i>
     </button>
 </div>

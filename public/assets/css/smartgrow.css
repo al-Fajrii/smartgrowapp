@@ -2524,3 +2524,190 @@ button:focus:not(:focus-visible),
     background: #f5faf7;
     border: 1px solid var(--tp-border);
 }
+
+
+/* ==========================================================================
+   MICRO-ANIMATIONS & VISUAL POLISH (MOBILE & WEB APP)
+   ========================================================================== */
+@keyframes sgScreenIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes sgFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes sgValPop {
+    0% {
+        transform: scale(1);
+    }
+    40% {
+        transform: scale(1.1);
+        color: var(--card-accent, var(--tp-green));
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes sgBarShimmer {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(220%);
+    }
+}
+
+@keyframes sgAlertPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(204, 81, 63, 0.28);
+    }
+    50% {
+        box-shadow: 0 0 0 6px rgba(204, 81, 63, 0);
+    }
+}
+
+@keyframes sgWarnPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(183, 121, 31, 0.26);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(183, 121, 31, 0);
+    }
+}
+
+.sg-screen-enter {
+    animation: sgScreenIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sg-anim-in {
+    animation: sgFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--anim-delay, 0ms) both;
+}
+
+.sg-val-pop {
+    display: inline-block;
+    animation: sgValPop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Transisi halus pada kartu telemetri, grafik, preset, dan tombol */
+.telemetry-card {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 220ms ease,
+                border-color 280ms ease;
+}
+
+.telemetry-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(23, 37, 29, 0.085);
+}
+
+.telemetry-card:active {
+    transform: scale(0.985);
+}
+
+.telemetry-icon-wrap {
+    transition: background-color 260ms ease, color 260ms ease, transform 220ms ease;
+}
+
+.telemetry-card:hover .telemetry-icon-wrap {
+    transform: scale(1.06);
+}
+
+.tone-card-danger .telemetry-icon-wrap {
+    animation: sgAlertPulse 2.1s infinite;
+}
+
+.tone-card-warning .telemetry-icon-wrap {
+    animation: sgWarnPulse 2.4s infinite;
+}
+
+.alert-extreme-banner {
+    animation: sgFadeUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Efek kilau halus pada progress bar pertumbuhan & kesegaran air */
+.hero-growth-fill,
+.growth-card-fill,
+.flush-freshness-fill {
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-growth-fill::after,
+.growth-card-fill::after,
+.flush-freshness-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+    animation: sgBarShimmer 2.8s ease-in-out infinite;
+}
+
+/* Bottom Navigation & Segmented Buttons spring feel */
+.bottom-nav-item i {
+    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bottom-nav-item.active i {
+    transform: translateY(-2px) scale(1.1);
+}
+
+.btn-cta-control,
+.preset-choice-card,
+.sim-btn,
+.chart-seg-btn {
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 180ms ease,
+                background-color 180ms ease,
+                border-color 180ms ease;
+}
+
+.btn-cta-control:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(24, 134, 85, 0.24);
+}
+
+.btn-cta-control:active,
+.sim-btn:active,
+.preset-choice-card:active {
+    transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sg-screen-enter,
+    .sg-anim-in,
+    .sg-val-pop,
+    .tone-card-danger .telemetry-icon-wrap,
+    .tone-card-warning .telemetry-icon-wrap,
+    .hero-growth-fill::after,
+    .growth-card-fill::after,
+    .flush-freshness-fill::after,
+    .alert-extreme-banner {
+        animation: none !important;
+    }
+
+    .telemetry-card,
+    .bottom-nav-item i,
+    .btn-cta-control,
+    .preset-choice-card,
+    .sim-btn {
+        transition: none !important;
+        transform: none !important;
+    }
+}

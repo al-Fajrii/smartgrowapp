@@ -3188,7 +3188,16 @@ function updateCardUI(cardId, tone, valId, valText, iconId, iconClass, textId, s
         cardEl.className = `card telemetry-card${isWide ? ' telemetry-card-wide' : ''} border-0 tone-card-${tone || 'success'}`;
     }
     const valEl = document.getElementById(valId);
-    if (valEl) valEl.textContent = valText;
+    if (valEl) {
+        const nextTxt = String(valText ?? '');
+        const changed = valEl.textContent.trim() !== '' && valEl.textContent.trim() !== nextTxt.trim();
+        valEl.textContent = nextTxt;
+        if (changed) {
+            valEl.classList.remove('sg-val-pop');
+            void valEl.offsetWidth;
+            valEl.classList.add('sg-val-pop');
+        }
+    }
 
     const iconEl = document.getElementById(iconId);
     if (iconEl) iconEl.className = `bi ${iconClass} flex-shrink-0`;
@@ -3197,13 +3206,23 @@ function updateCardUI(cardId, tone, valId, valText, iconId, iconClass, textId, s
     if (textEl) textEl.textContent = statusText;
 }
 
+function triggerScreenEnterAnim(el) {
+    if (!el) return;
+    el.classList.remove('sg-screen-enter');
+    void el.offsetWidth;
+    el.classList.add('sg-screen-enter');
+}
+
 function switchScreen(target) {
     const screen1 = document.getElementById('screen-dashboard');
     const screen2 = document.getElementById('screen-control');
     const screen3 = document.getElementById('screen-settings');
 
     if (target === 'screen-dashboard') {
-        if (screen1) screen1.classList.remove('d-none');
+        if (screen1) {
+            screen1.classList.remove('d-none');
+            triggerScreenEnterAnim(screen1);
+        }
         if (screen2) screen2.classList.add('d-none');
         if (screen3) screen3.classList.add('d-none');
         setActiveNav('nav-beranda');
@@ -3212,13 +3231,19 @@ function switchScreen(target) {
         }
     } else if (target === 'screen-control') {
         if (screen1) screen1.classList.add('d-none');
-        if (screen2) screen2.classList.remove('d-none');
+        if (screen2) {
+            screen2.classList.remove('d-none');
+            triggerScreenEnterAnim(screen2);
+        }
         if (screen3) screen3.classList.add('d-none');
         setActiveNav('nav-kontrol');
     } else if (target === 'screen-settings') {
         if (screen1) screen1.classList.add('d-none');
         if (screen2) screen2.classList.add('d-none');
-        if (screen3) screen3.classList.remove('d-none');
+        if (screen3) {
+            screen3.classList.remove('d-none');
+            triggerScreenEnterAnim(screen3);
+        }
         setActiveNav('nav-pengaturan');
     }
 

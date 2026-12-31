@@ -76,18 +76,24 @@ const int SOIL_DRY_VAL     = 3100; // Nilai ADC saat probe kering di udara (0%)
 const int SOIL_WET_VAL     = 1300; // Nilai ADC saat probe dicelup air (100%)
 const int ADC_SAMPLE_COUNT = 5;    // Filter median 5 sampel cepat (~2.5ms) agar bebas noise pompa
 
-// Kalibrasi Tangki Air Ultrasonik HC-SR04 (dalam cm)
-const float TANK_HEIGHT_CM     = 13.0f; // Jarak maksimal dari mata sensor ke dasar tangki kosong (13 cm)
-const float MIN_WATER_LEVEL_CM = 2.5f;  // Tinggi air < 2.5 cm (jarak > 10.5 cm) => "Empty" (Auto-Cutoff Pompa)
-const float LOW_WATER_LEVEL_CM = 6.0f;  // Tinggi air < 6.0 cm (jarak > 7.0 cm)  => "Low"   (Segera Isi Air)
-const uint8_t WATER_DEBOUNCE_COUNT = 2; // Konfirmasi 2 pembacaan (~200ms) agar anti-flicker & tetap cepat
+// Kalibrasi Tangki Air Ultrasonik HC-SR04 (dalam cm) — dengan Histeresis Anti-Chatter
+const float   TANK_HEIGHT_CM         = 14.0f; // Jarak maksimal dari mata sensor ke dasar tangki kosong (14 cm)
+const float   EMPTY_ENTER_CM         = 2.5f;  // Masuk "Empty" jika tinggi air < 2.5 cm (jarak > 11.5 cm)
+const float   EMPTY_EXIT_CM          = 4.2f;  // Keluar dari "Empty" HANYA jika air diisi lagi >= 4.2 cm (histeresis +1.7 cm)
+const float   LOW_ENTER_CM           = 6.5f;  // Masuk "Low" jika tinggi air < 6.5 cm (jarak > 7.5 cm)
+const float   LOW_EXIT_CM            = 7.8f;  // Kembali "Safe" jika tinggi air >= 7.8 cm (histeresis +1.3 cm)
+const uint8_t WATER_DEBOUNCE_DOWN    = 3;     // Konfirmasi 3 pembacaan (~0.3 dtk) saat air turun/habis
+const uint8_t WATER_DEBOUNCE_RECOVER = 6;     // Konfirmasi 6 pembacaan (~0.6 dtk) saat keluar dari Empty/Low
 
 // Interval operasional (responsif & non-blocking)
-const unsigned long LOCAL_LOOP_MS       = 100;  // Loop sensor lokal & proteksi pompa tiap 100 ms (10 Hz)
-const unsigned long DHT_MIN_INTERVAL_MS = 2500; // DHT22 wajib jeda >= 2 detik antar pembacaan
-const unsigned long DEFAULT_SYNC_MS     = 2500; // Tarik kontrol & preset APK tiap 2.5 detik di Core 0
-const unsigned long TELEMETRY_INTERVAL  = 8000; // Kirim rutin ke Supabase tiap 8 detik
-const unsigned long FAST_PUSH_MIN_MS    = 1500; // Kirim cepat 1.5 detik jika sensor/air/pompa berubah
+const unsigned long LOCAL_LOOP_MS       = 100;   // Loop sensor lokal & proteksi pompa tiap 100 ms (10 Hz)
+const unsigned long PUMP_PULSE_ON_MS    = 1000;  // Siram berkala (Pulse): pompa ON 1 detik
+const unsigned long PUMP_PULSE_OFF_MS   = 3000;  // Siram berkala (Pulse): jeda OFF 3 detik agar air meresap
+const unsigned long LOW_WATER_CUTOFF_MS = 15000; // Jika air Menipis (Low) terus-menerus >= 15 dtk -> kunci pompa MATI sampai Safe
+const unsigned long DHT_MIN_INTERVAL_MS = 2500;  // DHT22 wajib jeda >= 2 detik antar pembacaan
+const unsigned long DEFAULT_SYNC_MS     = 2500;  // Tarik kontrol & preset APK tiap 2.5 detik di Core 0
+const unsigned long TELEMETRY_INTERVAL  = 8000;  // Kirim rutin ke Supabase tiap 8 detik
+const unsigned long FAST_PUSH_MIN_MS    = 1500;  // Kirim cepat 1.5 detik jika sensor/air/irigasi berubah
 
 // ============================================================================
 // 3. STATE SINKRONISASI ANTAR CORE (BEBAS ARDUINO STRING AGAR SPINLOCK-SAFE)
@@ -106,24 +112,29 @@ struct SmartGrowState {
 };
 
 struct LiveTelemetrySnapshot {
-  bool  ready        = false;
-  int   soil1        = 0;
-  int   soil2        = 0;
-  int   raw1         = 0;
-  int   raw2         = 0;
-  float avgSoil      = 0.0f;
-  float airTempC     = 25.0f;
-  float waterCm      = -1.0f;
-  char  waterLevel[8] = "Safe";
-  bool  pumpState    = false;
-  int   dhtLastErr   = 0;
+  bool  ready            = false;
+  int   soil1            = 0;
+  int   soil2            = 0;
+  int   raw1             = 0;
+  int   raw2             = 0;
+  float avgSoil          = 0.0f;
+  float airTempC         = 25.0f;
+  float waterCm          = -1.0f;
+  char  waterLevel[8]    = "Safe";
+  bool  pumpState        = false;
+  bool  irrigationActive = false;
+  int   dhtLastErr       = 0;
 };
 
 SmartGrowState        sharedState;
 LiveTelemetrySnapshot sharedSnapshot;
 
-bool pumpState            = false;
-bool autoIrrigationActive = false;
+bool          pumpState            = false;
+bool          autoIrrigationActive = false;
+bool          pumpPulseActive      = false;
+unsigned long pumpPulseStartMs     = 0;
+unsigned long lowWaterSinceMs      = 0;
+bool          lowWaterLockout      = false;
 
 unsigned long lastDhtReadTime = 0;
 
@@ -132,14 +143,15 @@ bool  dhtHasReading    = false;
 bool  dhtAttempted     = false;
 int   dhtLastErr       = 0;
 
-// Rolling 3-sample median buffer untuk HC-SR04 (1 ping per 100ms, nol delay 3x65ms)
-float waterRing[3]     = { -1.0f, -1.0f, -1.0f };
-int   waterRingCount   = 0;
-int   waterRingIdx     = 0;
-float lastValidWaterCm = -1.0f;
-int   waterFailCount   = 0;
+// Rolling 5-sample median buffer untuk HC-SR04 (1 ping per 100ms, halus & anti pantulan dasar tangki)
+const int WATER_RING_SIZE = 5;
+float waterRing[WATER_RING_SIZE] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
+int   waterRingCount             = 0;
+int   waterRingIdx               = 0;
+float lastValidWaterCm           = -1.0f;
+int   waterFailCount             = 0;
 
-// Debounce status tangki air agar respons ~0.2 detik tanpa salah deteksi sesaat
+// Debounce + histeresis status tangki air agar pompa & status tidak bolak-balik Empty <-> Low
 char    confirmedWaterLevel[8] = "Safe";
 char    pendingWaterLevel[8]   = "Safe";
 uint8_t pendingWaterHits       = 0;
@@ -266,6 +278,19 @@ float readDht22TempNativeWithPulse(uint32_t startLowMs) {
 
 float readDht22TempNative() {
   return readDht22TempNativeWithPulse(2);
+  static uint8_t dhtConsecErr = 0;
+  // Coba pulsa standar 2 ms; jika macet DHT_E1, selang-seling pulsa 10 ms / 18 ms untuk membangunkan sensor
+  uint32_t pulseMs = 2;
+  if (dhtConsecErr >= 2) {
+    pulseMs = (dhtConsecErr % 2 == 0) ? 10 : 18;
+  }
+  float t = readDht22TempNativeWithPulse(pulseMs);
+  if (isnan(t)) {
+    if (dhtConsecErr < 10) dhtConsecErr++;
+  } else {
+    dhtConsecErr = 0;
+  }
+  return t;
 }
 
 float readAirTempC() {
@@ -313,71 +338,94 @@ float pingSingleWaterCm() {
   return constrain(waterLevel, 0.0f, TANK_HEIGHT_CM);
 }
 
-// 1 ping per iterasi (~100ms) dengan rolling median 3 sampel -> cepat, halus, anti-glitch
+// 1 ping per iterasi (~100ms) dengan rolling median 5 sampel -> cepat, halus, anti-glitch
 float readWaterLevelCmFast() {
   float v = pingSingleWaterCm();
   if (v < 0.0f) {
     waterFailCount++;
-    if (waterFailCount <= 2 && lastValidWaterCm >= 0.0f) {
-      return lastValidWaterCm; // Tahan singkat saat 1-2 ping gagal
+    if (waterFailCount <= 3 && lastValidWaterCm >= 0.0f) {
+      return lastValidWaterCm; // Tahan singkat saat 1-3 ping gagal
     }
     return -1.0f;
   }
 
   waterFailCount = 0;
   waterRing[waterRingIdx] = v;
-  waterRingIdx = (waterRingIdx + 1) % 3;
-  if (waterRingCount < 3) {
+  waterRingIdx = (waterRingIdx + 1) % WATER_RING_SIZE;
+  if (waterRingCount < WATER_RING_SIZE) {
     waterRingCount++;
   }
 
-  float result = v;
-  if (waterRingCount == 2) {
-    result = (waterRing[0] + waterRing[1]) / 2.0f;
-  } else if (waterRingCount == 3) {
-    float s[3] = { waterRing[0], waterRing[1], waterRing[2] };
-    for (int i = 0; i < 2; i++) {
-      for (int j = i + 1; j < 3; j++) {
-        if (s[j] < s[i]) {
-          float tmp = s[i];
-          s[i] = s[j];
-          s[j] = tmp;
-        }
+  float s[WATER_RING_SIZE];
+  for (int i = 0; i < waterRingCount; i++) {
+    s[i] = waterRing[i];
+  }
+  for (int i = 0; i < waterRingCount - 1; i++) {
+    for (int j = i + 1; j < waterRingCount; j++) {
+      if (s[j] < s[i]) {
+        float tmp = s[i];
+        s[i] = s[j];
+        s[j] = tmp;
       }
     }
-    result = s[1];
   }
+
+  float result = (waterRingCount % 2 == 1)
+    ? s[waterRingCount / 2]
+    : (s[(waterRingCount / 2) - 1] + s[waterRingCount / 2]) / 2.0f;
 
   lastValidWaterCm = result;
   return result;
 }
 
-// Konversi ketinggian air (cm) HC-SR04 -> enum database Supabase ('Safe' | 'Low' | 'Empty')
-const char* mapWaterLevelRaw(float waterCm) {
-  if (waterCm < 0.0f)               return "Safe";  // Abaikan timeout ultrasonik sementara
-  if (waterCm < MIN_WATER_LEVEL_CM) return "Empty"; // < 2.5 cm (jarak > 10.5 cm) -> Tangki Kosong (Auto-Cutoff)
-  if (waterCm < LOW_WATER_LEVEL_CM) return "Low";   // < 6.0 cm (jarak > 7.0 cm)  -> Segera Isi Air
-  return "Safe";                                    // >= 6.0 cm (jarak <= 7.0 cm) -> Penuh / Aman
-}
-
-// Debounce 2 sampel berturut-turut (~200ms) agar pompa tidak bolak-balik ON/OFF karena riak air
-const char* updateConfirmedWaterLevel(float waterCm) {
-  const char* rawStatus = mapWaterLevelRaw(waterCm);
-  if (strcmp(rawStatus, confirmedWaterLevel) == 0) {
-    pendingWaterHits = 0;
-    strlcpy(pendingWaterLevel, rawStatus, sizeof(pendingWaterLevel));
+// Evaluasi status tangki air dengan Histeresis (mencegah bolak-balik Empty <-> Low & Low <-> Safe)
+const char* evaluateWaterLevelWithHysteresis(float waterCm) {
+  // Jika timeout ultrasonik sementara, PERTAHANKAN status terakhir (jangan pernah lompat jadi Safe!)
+  if (waterCm < 0.0f) {
     return confirmedWaterLevel;
   }
 
-  if (strcmp(rawStatus, pendingWaterLevel) == 0) {
+  if (strcmp(confirmedWaterLevel, "Empty") == 0) {
+    // Tetap Empty sampai air benar-benar diisi melewati EMPTY_EXIT_CM (4.2 cm)
+    if (waterCm < EMPTY_EXIT_CM) return "Empty";
+    if (waterCm < LOW_EXIT_CM)   return "Low";
+    return "Safe";
+  }
+
+  if (strcmp(confirmedWaterLevel, "Low") == 0) {
+    if (waterCm < EMPTY_ENTER_CM) return "Empty";
+    if (waterCm >= LOW_EXIT_CM)   return "Safe";
+    return "Low";
+  }
+
+  // Saat ini Safe
+  if (waterCm < EMPTY_ENTER_CM) return "Empty";
+  if (waterCm < LOW_ENTER_CM)   return "Low";
+  return "Safe";
+}
+
+// Debounce asimetris: cepat turun ke Empty (~0.3 dtk), hati-hati saat naik kembali (~0.6 dtk)
+const char* updateConfirmedWaterLevel(float waterCm) {
+  const char* candidate = evaluateWaterLevelWithHysteresis(waterCm);
+  if (strcmp(candidate, confirmedWaterLevel) == 0) {
+    pendingWaterHits = 0;
+    strlcpy(pendingWaterLevel, candidate, sizeof(pendingWaterLevel));
+    return confirmedWaterLevel;
+  }
+
+  if (strcmp(candidate, pendingWaterLevel) == 0) {
     pendingWaterHits++;
   } else {
-    strlcpy(pendingWaterLevel, rawStatus, sizeof(pendingWaterLevel));
+    strlcpy(pendingWaterLevel, candidate, sizeof(pendingWaterLevel));
     pendingWaterHits = 1;
   }
 
-  if (pendingWaterHits >= WATER_DEBOUNCE_COUNT) {
-    strlcpy(confirmedWaterLevel, rawStatus, sizeof(confirmedWaterLevel));
+  bool isRecoveringFromEmpty = (strcmp(confirmedWaterLevel, "Empty") == 0);
+  bool isGoingUp = isRecoveringFromEmpty || (strcmp(candidate, "Safe") == 0);
+  uint8_t neededHits = isGoingUp ? WATER_DEBOUNCE_RECOVER : WATER_DEBOUNCE_DOWN;
+
+  if (pendingWaterHits >= neededHits) {
+    strlcpy(confirmedWaterLevel, candidate, sizeof(confirmedWaterLevel));
     pendingWaterHits = 0;
   }
   return confirmedWaterLevel;
@@ -387,21 +435,23 @@ const char* updateConfirmedWaterLevel(float waterCm) {
 // 5. LOGIKA OTOMATISASI & DRY-RUNNING PROTECTION (CORE 1 - TETAP JALAN OFFLINE)
 // ============================================================================
 void runPumpControl(float avgSoilPct, const char* waterLevel, const SmartGrowState& st) {
-  // Prioritas 1: Proteksi Dry-Running jika air tangki habis ("Empty")
-  if (strcmp(waterLevel, "Empty") == 0 && st.autoCutoffPump) {
-    autoIrrigationActive = false;
-    if (pumpState) {
-      setPump(false);
-      Serial.println("!!! [PROTEKSI] Air tangki kosong (Empty), pompa dimatikan paksa!");
+  unsigned long now = millis();
+
+  // 1. Cek apakah air sudah diisi kembali (Safe) -> buka kunci & reset timer Low
+  if (strcmp(waterLevel, "Safe") == 0) {
+    lowWaterSinceMs = 0;
+    if (lowWaterLockout) {
+      lowWaterLockout = false;
+      Serial.println("[PROTEKSI] Air tangki sudah terisi kembali (Safe), pompa boleh menyala lagi.");
     }
-    return;
   }
 
-  // Prioritas 2: Mode AUTO (Histeresis kelembaban tanah sesuai preset APK)
+  // 2. Evaluasi kebutuhan siram dari kelembaban tanah (histeresis preset APK)
   if (st.pumpAuto) {
     if (avgSoilPct < st.minMoisture) {
-      if (!autoIrrigationActive) {
-        Serial.printf("AUTO: Media kering (%.1f%% < %.0f%%), pompa menyala.\n", avgSoilPct, st.minMoisture);
+      if (!autoIrrigationActive && !lowWaterLockout && strcmp(waterLevel, "Empty") != 0) {
+        Serial.printf("AUTO: Media kering (%.1f%% < %.0f%%), siram berkala ON 1 dtk / OFF 3 dtk aktif.\n",
+                      avgSoilPct, st.minMoisture);
       }
       autoIrrigationActive = true;
     } else if (avgSoilPct >= st.maxMoisture) {
@@ -410,10 +460,51 @@ void runPumpControl(float avgSoilPct, const char* waterLevel, const SmartGrowSta
       }
       autoIrrigationActive = false;
     }
-    setPump(autoIrrigationActive || st.pumpOn);
   } else {
-    // Mode MANUAL: otomasi nonaktif
     autoIrrigationActive = false;
+  }
+
+  bool wantIrrigate = st.pumpAuto && (autoIrrigationActive || st.pumpOn);
+
+  // 3. Timer 15 detik HANYA berjalan saat air Menipis (Low) DAN pompa sedang aktif menyiram
+  if (strcmp(waterLevel, "Low") == 0) {
+    if (wantIrrigate && !lowWaterLockout) {
+      if (lowWaterSinceMs == 0) {
+        lowWaterSinceMs = now;
+      } else if (now - lowWaterSinceMs >= LOW_WATER_CUTOFF_MS) {
+        lowWaterLockout = true;
+        Serial.println("!!! [PROTEKSI] Menyiram saat air menipis >= 15 detik, pompa MATI TOTAL sampai air diisi (Safe)!");
+      }
+    } else if (!wantIrrigate) {
+      // Tanah sudah lembab & pompa tidak menyiram -> reset timer agar tidak langsung terkunci
+      lowWaterSinceMs = 0;
+    }
+  }
+
+  // 4. Prioritas 1: Proteksi Dry-Running (air Habis "Empty" ATAU terkunci karena Low >= 15 detik)
+  bool isWaterEmpty = (strcmp(waterLevel, "Empty") == 0);
+  if ((isWaterEmpty || lowWaterLockout) && st.autoCutoffPump) {
+    bool wasActive = (pumpState || pumpPulseActive);
+    autoIrrigationActive = false;
+    pumpPulseActive      = false;
+    setPump(false);
+    if (isWaterEmpty && wasActive) {
+      Serial.println("!!! [PROTEKSI] Air tangki kosong (Empty), pompa dimatikan paksa!");
+    }
+    return;
+  }
+
+  // 5. Prioritas 2: Jalankan siram berkala (ON 1 dtk / OFF 3 dtk) jika butuh menyiram
+  if (wantIrrigate) {
+    if (!pumpPulseActive) {
+      pumpPulseActive  = true;
+      pumpPulseStartMs = now;
+    }
+    unsigned long cycleMs = PUMP_PULSE_ON_MS + PUMP_PULSE_OFF_MS;
+    unsigned long elapsed = (now - pumpPulseStartMs) % cycleMs;
+    setPump(elapsed < PUMP_PULSE_ON_MS);
+  } else {
+    pumpPulseActive = false;
     setPump(false);
   }
 }
@@ -537,11 +628,11 @@ void cloudSyncTask(void* pvParameters) {
   unsigned long lastTelemetryTime = 0;
   unsigned long lastWifiRetryTime = 0;
 
-  float prevTemp     = -99.0f;
-  float prevMoisture = -99.0f;
-  char  prevWl[8]    = "";
-  bool  prevPump     = false;
-  bool  hasPushed    = false;
+  float prevTemp       = -99.0f;
+  float prevMoisture   = -99.0f;
+  char  prevWl[8]      = "";
+  bool  prevIrrigation = false;
+  bool  hasPushed      = false;
 
   // Sinkronisasi awal segera setelah task mulai
   if (WiFi.status() == WL_CONNECTED) {
@@ -581,7 +672,7 @@ void cloudSyncTask(void* pvParameters) {
                               || (fabs(snap.airTempC - prevTemp) >= 0.3f)
                               || (fabs(snap.avgSoil - prevMoisture) >= 2.0f)
                               || (strcmp(snap.waterLevel, prevWl) != 0)
-                              || (snap.pumpState != prevPump);
+                              || (snap.irrigationActive != prevIrrigation);
 
         if ((significantChange && (now - lastTelemetryTime >= FAST_PUSH_MIN_MS))
             || !hasPushed
@@ -590,7 +681,7 @@ void cloudSyncTask(void* pvParameters) {
           prevTemp          = snap.airTempC;
           prevMoisture      = snap.avgSoil;
           strlcpy(prevWl, snap.waterLevel, sizeof(prevWl));
-          prevPump          = snap.pumpState;
+          prevIrrigation    = snap.irrigationActive;
           hasPushed         = true;
 
           String dhtTag = (snap.dhtLastErr == 0) ? "" : (String("(DHT_E") + snap.dhtLastErr + ")");
@@ -700,17 +791,18 @@ void loop() {
 
   // 4. Publikasikan snapshot terbaru ke Core 0 untuk dikirim ke Supabase
   portENTER_CRITICAL(&stateMux);
-  sharedSnapshot.ready      = true;
-  sharedSnapshot.soil1      = soil1;
-  sharedSnapshot.soil2      = soil2;
-  sharedSnapshot.raw1       = raw1;
-  sharedSnapshot.raw2       = raw2;
-  sharedSnapshot.avgSoil    = avgSoil;
-  sharedSnapshot.airTempC   = airTempC;
-  sharedSnapshot.waterCm    = waterCm;
+  sharedSnapshot.ready            = true;
+  sharedSnapshot.soil1            = soil1;
+  sharedSnapshot.soil2            = soil2;
+  sharedSnapshot.raw1             = raw1;
+  sharedSnapshot.raw2             = raw2;
+  sharedSnapshot.avgSoil          = avgSoil;
+  sharedSnapshot.airTempC         = airTempC;
+  sharedSnapshot.waterCm          = waterCm;
   strlcpy(sharedSnapshot.waterLevel, waterLevel, sizeof(sharedSnapshot.waterLevel));
-  sharedSnapshot.pumpState  = pumpState;
-  sharedSnapshot.dhtLastErr = dhtLastErr;
+  sharedSnapshot.pumpState        = pumpState;
+  sharedSnapshot.irrigationActive = pumpPulseActive;
+  sharedSnapshot.dhtLastErr       = dhtLastErr;
   portEXIT_CRITICAL(&stateMux);
 
   delay(LOCAL_LOOP_MS);

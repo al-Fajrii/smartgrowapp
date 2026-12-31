@@ -1863,3 +1863,45 @@ section[id] {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* ==========================================================================
+   SUBTLE MOTION POLISH (LANDING & INTERACTIVE PREVIEW)
+   ========================================================================== */
+@keyframes sgPhoneFloat {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-7px);
+    }
+}
+
+.phone-device {
+    animation: sgPhoneFloat 5.2s ease-in-out infinite;
+    transition: transform 240ms ease, box-shadow 240ms ease;
+}
+
+.phone-device:hover {
+    animation-play-state: paused;
+}
+
+.btn-sg-primary,
+.btn-sg-secondary,
+.btn-sg-paper {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 180ms ease,
+                background-color 180ms ease;
+}
+
+.btn-sg-primary:hover,
+.btn-sg-secondary:hover,
+.btn-sg-paper:hover {
+    transform: translateY(-2px);
+}
+
+.btn-sg-primary:active,
+.btn-sg-secondary:active,
+.btn-sg-paper:active {
+    transform: scale(0.98);
+}

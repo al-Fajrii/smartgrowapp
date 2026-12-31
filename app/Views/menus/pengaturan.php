@@ -43,7 +43,7 @@
             <i class="bi bi-chevron-left fw-bold"></i>
         </button>
         <div class="min-w-0">
-            <h2 class="brand-title text-truncate">Pengaturan &amp; Perawatan</h2>
+            <h2 class="brand-title text-truncate">Pengaturan</h2>
         </div>
     </div>
 </header>
@@ -91,8 +91,8 @@
                     <i class="bi bi-bell"></i>
                 </span>
                 <div class="min-w-0">
-                    <div class="control-item-title">Peringatan Kondisi Kebun</div>
-                    <small class="text-muted d-block text-truncate" style="font-size: 0.72rem;">Beri tahu jika suhu udara, tanah, atau tangki bermasalah</small>
+                    <div class="control-item-title">Peringatan Kebun</div>
+                    <small class="text-muted d-block text-truncate" style="font-size: 0.72rem;">Notifikasi saat kondisi ekstrem</small>
                 </div>
             </div>
             <div class="control-item-action form-check form-switch m-0">
@@ -108,8 +108,8 @@
                     <i class="bi bi-droplet-half"></i>
                 </span>
                 <div class="min-w-0">
-                    <div class="control-item-title">Pelindung Pompa Air</div>
-                    <small class="text-muted d-block text-truncate" style="font-size: 0.72rem;">Matikan pompa otomatis saat air tangki habis</small>
+                    <div class="control-item-title">Pelindung Pompa</div>
+                    <small class="text-muted d-block text-truncate" style="font-size: 0.72rem;">Auto-off saat air tangki habis</small>
                 </div>
             </div>
             <div class="control-item-action form-check form-switch m-0">
@@ -167,13 +167,13 @@
         </div>
 
         <!-- Bar Kesegaran Air Tandon -->
-        <div class="flush-freshness-track mb-2" title="Indikator kesegaran air di dalam tandon">
+        <div class="flush-freshness-track mb-3" title="Indikator kesegaran air di dalam tandon">
             <div class="flush-freshness-fill tone-bar-<?= esc($flushTone) ?>"
                 id="flushFreshnessBar"
                 style="width: <?= esc(max(5, (int) $tf['freshness_pct'])) ?>%;"></div>
         </div>
 
-        <p class="growth-stage-note mb-3" id="flushNoteText">
+        <p class="growth-stage-note d-none" id="flushNoteText">
             <i class="bi bi-info-circle-fill text-success me-1"></i><?= esc($tf['note_text']) ?>
         </p>
 
@@ -210,59 +210,42 @@
         </div>
     </div>
 
-    <!-- 3. TIPS PERAWATAN SENSOR YANG RAMAH PENGGUNA -->
+    <!-- 3. MODE DEMO / SIMULASI CEPAT -->
     <div class="section-heading">
-        <span class="text-truncate"><i class="bi bi-stars me-1 text-success"></i>TIPS PERAWATAN ALAT</span>
-    </div>
-
-    <div class="card chart-card border-0 mb-4">
-        <ul class="list-unstyled mb-0" style="font-size: 0.76rem; color: var(--tp-muted); line-height: 1.6;">
-            <li class="mb-2"><i class="bi bi-check2-circle text-success me-1"></i><strong>Sensor Suhu Udara (DHT22):</strong> Letakkan sensor di area teduh sekitar tajuk tanaman dengan sirkulasi udara bebas dan tidak terkena percikan air langsung.</li>
-            <li class="mb-2"><i class="bi bi-check2-circle text-success me-1"></i><strong>Sensor Kelembaban Tanah:</strong> Tancapkan probe kapasitif di area perakaran (hindari bagian elektronik atas terkena siraman langsung).</li>
-            <li><i class="bi bi-check2-circle text-success me-1"></i><strong>Cek Air Tangki:</strong> Pastikan air di tandon selalu terisi cukup agar pompa penyiraman otomatis bekerja optimal.</li>
-        </ul>
-    </div>
-
-    <!-- 4. MODE DEMO / SIMULASI KEBUN -->
-    <div class="section-heading">
-        <span class="text-truncate"><i class="bi bi-play-circle me-1 text-success"></i>COBA SIMULASI KEBUN</span>
-        <span class="section-pill-badge flex-shrink-0" id="simStatusLabel">Mode Demo</span>
+        <span class="text-truncate"><i class="bi bi-play-circle me-1 text-success"></i>SIMULASI CEPAT</span>
+        <span class="section-pill-badge flex-shrink-0" id="simStatusLabel">Demo</span>
     </div>
 
     <div class="card chart-card border-0">
-        <p class="mb-3 text-muted" style="font-size: 0.75rem; line-height: 1.5;">
-            Ingin melihat cara aplikasi merespons perubahan kondisi kebun? Pilih salah satu simulasi di bawah ini:
-        </p>
-
         <div class="sim-actions-grid">
             <button type="button" onclick="simulateSensorReading('optimal')"
                 class="sim-btn sim-btn-outline-green">
                 <i class="bi bi-check-circle"></i>
-                <span>Kondisi Normal &amp; Subur</span>
+                <span>Normal</span>
             </button>
 
             <button type="button" onclick="simulateSensorReading('dry_soil')"
                 class="sim-btn sim-btn-outline-amber">
                 <i class="bi bi-moisture"></i>
-                <span>Tanah Kering (Siram Auto)</span>
+                <span>Tanah Kering</span>
             </button>
 
             <button type="button" onclick="simulateSensorReading('hot_air')"
                 class="sim-btn sim-btn-outline-amber">
                 <i class="bi bi-thermometer-sun"></i>
-                <span>Suhu Udara Panas</span>
+                <span>Suhu Panas</span>
             </button>
 
             <button type="button" onclick="simulateSensorReading('empty')"
                 class="sim-btn sim-btn-outline-red">
                 <i class="bi bi-x-octagon"></i>
-                <span>Air Tangki Habis</span>
+                <span>Tangki Habis</span>
             </button>
 
             <button type="button" onclick="fetchLiveTelemetry(true)"
                 class="sim-btn sim-btn-primary sim-span-full">
                 <i class="bi bi-arrow-clockwise"></i>
-                <span>Segarkan Data Kebun</span>
+                <span>Segarkan Data</span>
             </button>
         </div>
     </div>
