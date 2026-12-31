@@ -20,7 +20,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- Design System Organic Biophilic SmartGrow -->
-    <link href="<?= base_url('assets/css/website.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('assets/css/website.css') ?>?v=4" rel="stylesheet">
 
     <!-- Terapkan preferensi tema sebelum render untuk mencegah flicker -->
     <script>
@@ -61,9 +61,11 @@
                         <i class="bi bi-arrow-left" aria-hidden="true"></i>
                         <span>Beranda</span>
                     </a>
-                    <button type="button" class="sg-icon-btn" id="themeToggleLogin" onclick="toggleLoginTheme()"
+                    <button type="button" class="sg-theme-switch" id="themeToggleLogin" onclick="toggleLoginTheme()"
                         aria-label="Ganti mode terang atau gelap" aria-pressed="false" title="Ganti tema">
-                        <i class="bi bi-circle-half" aria-hidden="true"></i>
+                        <span class="sg-theme-knob" aria-hidden="true"></span>
+                        <span class="sg-theme-track-icon is-sun" aria-hidden="true"><i class="bi bi-sun-fill"></i></span>
+                        <span class="sg-theme-track-icon is-moon" aria-hidden="true"><i class="bi bi-moon-stars-fill"></i></span>
                     </button>
                 </div>
             </div>

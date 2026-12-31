@@ -88,10 +88,9 @@
        ========================================================================= */
     function updateThemeUI(theme) {
         var isDark = theme === 'dark';
-        var iconCls = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
         var btn = document.getElementById('themeToggleLogin');
         if (btn) {
-            btn.innerHTML = '<i class="' + iconCls + '" aria-hidden="true"></i>';
+            btn.classList.toggle('is-dark', isDark);
             btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
         }
         var meta = document.getElementById('metaThemeColor');
