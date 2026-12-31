@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmartGrow — Sistem Hidroponik Pintar Berbasis Mobile &amp; Cloud</title>
-    <meta name="description" content="SmartGrow menghubungkan sensor suhu udara, kelembaban media tanam, dan sensor ultrasonik tandon ESP32 langsung ke aplikasi Android Anda tanpa server lokal.">
+    <meta name="description" content="SmartGrow — Aplikasi pintar untuk memantau dan merawat kebun hidroponik rumahan secara otomatis langsung dari ponsel Anda.">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" id="metaThemeColor" content="#f5f3ec">
     <link rel="icon" type="image/png" href="/assets/icons/icon-192x192.png">
@@ -70,7 +70,6 @@
             <div class="collapse navbar-collapse" id="sgNavbarMenu">
                 <ul class="navbar-nav ms-auto me-lg-3 align-items-lg-center gap-1">
                     <li class="nav-item"><a class="nav-link sg-nav-link" href="#fitur">Fitur</a></li>
-                    <li class="nav-item"><a class="nav-link sg-nav-link" href="#spesifikasi">Perangkat</a></li>
                     <li class="nav-item"><a class="nav-link sg-nav-link" href="#cara-pakai">Cara Pakai</a></li>
                     <li class="nav-item"><a class="nav-link sg-nav-link" href="#unduh">Unduh APK</a></li>
                 </ul>
@@ -101,9 +100,9 @@
                 <div class="row align-items-center g-5">
                     <div class="col-lg-6">
                         <div class="sg-tag-line">
-                            <span>ANDROID APK</span>
+                            <span>SMARTGROW</span>
                             <span aria-hidden="true">&bull;</span>
-                            <span>ESP32 + SUPABASE CLOUD</span>
+                            <span>APLIKASI HIDROPONIK PINTAR</span>
                         </div>
 
                         <h1 class="sg-hero-title">
@@ -111,9 +110,7 @@
                         </h1>
 
                         <p class="sg-hero-lead">
-                            SmartGrow membaca <strong>suhu udara</strong>, <strong>kelembaban media tanam</strong>, dan
-                            <strong>level air tandon</strong> langsung ke ponsel Android Anda. Pompa menyiram otomatis saat media
-                            kering, lampu menyala sesuai jam WIB, dan pompa langsung berhenti jika air tandon habis.
+                            Pantau <strong>suhu udara</strong>, <strong>kelembaban media tanam</strong>, dan <strong>ketersediaan air</strong> secara real-time—lengkap dengan perawatan otomatis dari ponsel Anda.
                         </p>
 
                         <div class="d-flex flex-wrap align-items-center gap-2 sg-hero-actions">
@@ -303,7 +300,7 @@
                     <div class="sg-section-label">Fitur Utama</div>
                     <h2 class="sg-section-heading">Apa yang dikerjakan SmartGrow setiap hari</h2>
                     <p class="sg-section-sub">
-                        Fokus pada tiga sensor paling menentukan di kebun hidroponik rumahan&mdash;tanpa menu rumit atau istilah laboratorium.
+                        Dirancang sederhana untuk memantau dan merawat kebun hidroponik rumahan setiap hari.
                     </p>
                 </div>
 
@@ -345,14 +342,14 @@
                     <div class="col-lg-5 reveal-item">
                         <div class="bento-card bento-card-moss">
                             <div>
-                                <div class="bento-eyebrow"><i class="bi bi-shield-fill-check" aria-hidden="true"></i>PROTEKSI PERANGKAT</div>
-                                <h3 class="bento-title">Pompa otomatis menyiram &amp; anti terbakar</h3>
+                                <div class="bento-eyebrow"><i class="bi bi-shield-fill-check" aria-hidden="true"></i>PERAWATAN OTOMATIS</div>
+                                <h3 class="bento-title">Penyiraman otomatis &amp; aman saat air habis</h3>
                                 <p class="bento-desc">
-                                    Pada mode <strong>AUTO</strong>, pompa menyala saat kelembaban rata-rata turun di bawah batas minimum dan berhenti di batas maksimum (histeresis). Jika sensor ultrasonik tandon mendeteksi air <strong>Habis (Empty)</strong>, pompa langsung diputus otomatis.
+                                    Pada mode <strong>AUTO</strong>, penyiraman berjalan otomatis saat media tanam mulai kering dan berhenti begitu kelembaban ideal tercapai. Sistem juga langsung berhenti otomatis saat air tandon habis.
                                 </p>
                             </div>
                             <div class="mt-4 pt-3" style="border-top:1px solid rgba(255,255,255,0.16);font-family:var(--font-mono);font-size:0.75rem;color:#93d9ab;">
-                                Air &lt; 4 cm (Empty) &rarr; Relay Pompa OFF (Auto-Cutoff)
+                                Mode AUTO &bull; Penyiraman &amp; Pengaman Air Otomatis
                             </div>
                         </div>
                     </div>
@@ -362,9 +359,9 @@
                         <div class="bento-card">
                             <div>
                                 <div class="bento-eyebrow"><i class="bi bi-graph-up" aria-hidden="true"></i>RIWAYAT 24H / 30D</div>
-                                <h3 class="bento-title">Grafik 24 jam &amp; rekap 1 bulan</h3>
+                                <h3 class="bento-title">Grafik harian &amp; rekap 1 bulan</h3>
                                 <p class="bento-desc">
-                                    Bandingkan fluktuasi suhu udara (°C) dan kelembaban tanah (%) per jam selama 24 jam terakhir atau lihat rata-rata hariannya hingga 30 hari.
+                                    Pantau tren suhu udara (°C) dan kelembaban tanah (%) sepanjang hari hingga rekap rata-rata harian selama 30 hari terakhir.
                                 </p>
                             </div>
                         </div>
@@ -402,73 +399,26 @@
             </div>
         </section>
 
-        <!-- KETERANGAN PRODUK & SPESIFIKASI PERANGKAT -->
-        <section id="spesifikasi" class="sg-section">
-            <div class="container">
-                <div class="row align-items-start g-4">
-                    <div class="col-lg-5 reveal-item">
-                        <div class="sg-section-label">Tentang Produk</div>
-                        <h2 class="sg-section-heading">Bekerja mandiri langsung ke Cloud, tanpa komputer menyala</h2>
-                        <p class="bento-desc mb-3">
-                            Berbeda dengan sistem pemantauan lokal yang mewajibkan laptop atau XAMPP terus aktif, perangkat <strong>ESP32</strong> SmartGrow mengirim data sensor langsung ke <strong>Supabase PostgreSQL Cloud</strong> lewat Wi-Fi.
-                        </p>
-                        <p class="bento-desc mb-0">
-                            Aplikasi <strong>Android APK</strong> di ponsel Anda membaca dan mengirim perintah kontrol ke Cloud yang sama dengan proteksi token SHA-256 dan Row Level Security (RLS), sehingga kebun tetap bisa dicek dari kantor atau luar kota.
-                        </p>
-                    </div>
-
-                    <div class="col-lg-7 reveal-item">
-                        <div class="spec-table-card">
-                            <div class="spec-row">
-                                <span class="spec-key">Mikrokontroler</span>
-                                <span class="spec-val font-mono-sg">ESP32 (Wi-Fi + Offline-Safe)</span>
-                            </div>
-                            <div class="spec-row">
-                                <span class="spec-key">Sensor Suhu Udara</span>
-                                <span class="spec-val font-mono-sg">DHT22 (GPIO 4)</span>
-                            </div>
-                            <div class="spec-row">
-                                <span class="spec-key">Sensor Kelembaban Media</span>
-                                <span class="spec-val font-mono-sg">Dual Capacitive Soil (GPIO 34, 35)</span>
-                            </div>
-                            <div class="spec-row">
-                                <span class="spec-key">Sensor Level Air Tandon</span>
-                                <span class="spec-val font-mono-sg">Ultrasonik HC-SR04 (TRIG 5, ECHO 18)</span>
-                            </div>
-                            <div class="spec-row">
-                                <span class="spec-key">Kontrol Aktuator</span>
-                                <span class="spec-val font-mono-sg">Relay Pompa Air (GPIO 26, Active-LOW)</span>
-                            </div>
-                            <div class="spec-row">
-                                <span class="spec-key">Aplikasi Mobile</span>
-                                <span class="spec-val font-mono-sg">Android APK (Capacitor) &bull; Direct Cloud Sync</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <!-- CARA MENGGUNAKAN PRODUK -->
-        <section id="cara-pakai" class="sg-section sg-section-surface">
+        <section id="cara-pakai" class="sg-section">
             <div class="container">
                 <div class="sg-section-label">Cara Menggunakan</div>
-                <h2 class="sg-section-heading">Dari pemasangan sensor hingga panen pertama</h2>
+                <h2 class="sg-section-heading">Mulai pantau kebun Anda dalam 4 langkah mudah</h2>
 
                 <div class="steps-grid">
                     <div class="step-col reveal-item">
-                        <div class="step-num">01 / PASANG</div>
-                        <h3 class="step-heading">Rakit sensor &amp; hubungkan Wi-Fi</h3>
+                        <div class="step-num">01 / UNDUH</div>
+                        <h3 class="step-heading">Pasang aplikasi SmartGrow</h3>
                         <p class="step-body">
-                            Letakkan sensor suhu DHT22 di tempat teduh dekat daun, tancapkan kedua probe kelembaban di media akar, pasang sensor ultrasonik di tutup tandon, lalu nyalakan ESP32.
+                            Unduh <strong>SmartGrow-Mobile.apk</strong> di HP Android Anda, atau buka langsung lewat Demo Web Mobile di browser.
                         </p>
                     </div>
 
                     <div class="step-col reveal-item">
-                        <div class="step-num">02 / INSTAL</div>
-                        <h3 class="step-heading">Pasang APK di HP Android</h3>
+                        <div class="step-num">02 / MASUK</div>
+                        <h3 class="step-heading">Login atau coba Mode Demo</h3>
                         <p class="step-body">
-                            Unduh file <strong>SmartGrow-Mobile.apk</strong> di bawah, buka file dari notifikasi unduhan, lalu izinkan instalasi aplikasi di Android Anda.
+                            Masuk dengan akun SmartGrow Anda, atau gunakan <strong>Mode Demo</strong> untuk langsung melihat tampilan dashboard.
                         </p>
                     </div>
 
@@ -476,15 +426,15 @@
                         <div class="step-num">03 / ATUR</div>
                         <h3 class="step-heading">Pilih tanaman &amp; jadwal lampu</h3>
                         <p class="step-body">
-                            Masuk ke tab <strong>Kontrol</strong>, pilih jenis tanaman (atau tambah Preset Kustom), atur tanggal mulai tanam dan jam nyala lampu WIB.
+                            Masuk ke tab <strong>Kontrol</strong>, pilih jenis tanaman (atau tambah Preset Kustom), atur tanggal mulai tanam dan jam lampu WIB.
                         </p>
                     </div>
 
                     <div class="step-col reveal-item">
                         <div class="step-num">04 / PANTAU</div>
-                        <h3 class="step-heading">Biarkan otomasi berjalan</h3>
+                        <h3 class="step-heading">Biarkan otomasi bekerja</h3>
                         <p class="step-body">
-                            Cek suhu udara, grafik 24 jam/1 bulan, dan pengingat kuras tandon kapan saja dari ponsel. Pompa menyiram dan berhenti sendiri sesuai batas aman.
+                            Cek suhu udara, grafik harian/bulanan, hitung mundur panen, dan pengingat kuras tandon kapan saja dari ponsel Anda.
                         </p>
                     </div>
                 </div>
@@ -541,11 +491,10 @@
         <div class="container">
             <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 text-center text-md-start">
                 <div>
-                    &copy; __YEAR__ <strong style="color:var(--ink-primary);">SmartGrow</strong> &mdash; Pemantauan &amp; Otomasi Hidroponik Berbasis ESP32, Supabase, dan Android 8.0+.
+                    &copy; __YEAR__ <strong style="color:var(--ink-primary);">SmartGrow</strong> &mdash; Solusi Pemantauan &amp; Perawatan Kebun Hidroponik Pintar.
                 </div>
                 <div class="d-flex align-items-center gap-3">
                     <a href="#fitur">Fitur</a>
-                    <a href="#spesifikasi">Perangkat</a>
                     <a href="#cara-pakai">Cara Pakai</a>
                     <a href="__LOGIN_URL__">Masuk</a>
                     <a href="__MOBILE_URL__">Demo Mobile</a>
