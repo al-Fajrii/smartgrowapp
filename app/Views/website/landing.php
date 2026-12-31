@@ -20,7 +20,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- Design System Organic Biophilic SmartGrow -->
-    <link href="<?= base_url('assets/css/website.css') ?>?v=4" rel="stylesheet">
+    <link href="<?= base_url('assets/css/website.css') ?>?v=5" rel="stylesheet">
 
     <!-- Terapkan preferensi tema sebelum render untuk mencegah flicker -->
     <script>
@@ -82,10 +82,6 @@
                         <span class="sg-theme-track-icon is-sun" aria-hidden="true"><i class="bi bi-sun-fill"></i></span>
                         <span class="sg-theme-track-icon is-moon" aria-hidden="true"><i class="bi bi-moon-stars-fill"></i></span>
                     </button>
-                    <a href="<?= esc($login_url ?? site_url('login')) ?>" class="btn-sg-secondary btn-sg-nav">
-                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
-                        <span>Masuk</span>
-                    </a>
                     <a href="<?= esc($apk_url) ?>" class="btn-sg-primary btn-sg-nav" onclick="handleApkDownloadClick()">
                         <i class="bi bi-android2" aria-hidden="true"></i>
                         <span>Unduh APK</span>
@@ -127,17 +123,16 @@
                                 <i class="bi bi-download" aria-hidden="true"></i>
                                 <span>Unduh APK Android (<?= esc($apk_size_mb) ?> MB)</span>
                             </a>
-                            <a href="<?= esc($mobile_url) ?>" class="btn-sg-secondary">
-                                <i class="bi bi-phone" aria-hidden="true"></i>
-                                <span>Buka Demo Web Mobile</span>
+                            <a href="#fitur" class="btn-sg-secondary">
+                                <i class="bi bi-grid" aria-hidden="true"></i>
+                                <span>Lihat Fitur</span>
                             </a>
                         </div>
 
                         <!-- Edge Case UX: Catatan otomatis jika dibuka dari iPhone/iOS -->
                         <div class="sg-platform-notice d-none" id="iosNoticeBox" role="status">
                             <i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>
-                            Anda membuka dari perangkat <strong>iOS/iPhone</strong>. File <code>.apk</code> hanya berjalan di Android&mdash;gunakan
-                            <a href="<?= esc($mobile_url) ?>">Demo Web Mobile</a> untuk langsung memantau kebun di Safari.
+                            Anda membuka dari perangkat <strong>iOS/iPhone</strong>. Aplikasi SmartGrow (<code>.apk</code>) saat ini tersedia khusus untuk perangkat Android.
                         </div>
                     </div>
 
@@ -437,15 +432,15 @@
                         <div class="step-num">01 / UNDUH</div>
                         <h3 class="step-heading">Pasang aplikasi SmartGrow</h3>
                         <p class="step-body">
-                            Unduh <strong>SmartGrow-Mobile.apk</strong> di HP Android Anda, atau buka langsung lewat Demo Web Mobile di browser.
+                            Unduh dan pasang <strong>SmartGrow-Mobile.apk</strong> langsung di ponsel Android Anda.
                         </p>
                     </div>
 
                     <div class="step-col reveal-item">
                         <div class="step-num">02 / MASUK</div>
-                        <h3 class="step-heading">Login atau coba Mode Demo</h3>
+                        <h3 class="step-heading">Buka &amp; masuk ke aplikasi</h3>
                         <p class="step-body">
-                            Masuk dengan akun SmartGrow Anda, atau gunakan <strong>Mode Demo</strong> untuk langsung melihat tampilan dashboard.
+                            Buka aplikasi SmartGrow di HP Android lalu masuk menggunakan akun kebun Anda.
                         </p>
                     </div>
 
@@ -481,17 +476,13 @@
                                 Pasang SmartGrow di Android Anda
                             </h2>
                             <p class="mb-4" style="color:var(--ink-on-moss-muted);font-size:0.94rem;max-width:540px;">
-                                Antarmuka aplikasi dirancang khusus untuk layar sentuh ponsel dengan navigasi bawah yang ringkas. Gunakan Demo Web Mobile jika ingin mencoba langsung lewat browser.
+                                Antarmuka aplikasi dirancang khusus untuk layar sentuh ponsel dengan navigasi bawah yang ringkas, cepat dibaca, dan mudah digunakan sehari-hari.
                             </p>
 
                             <div class="d-flex flex-wrap align-items-center gap-2 sg-download-actions">
                                 <a href="<?= esc($apk_url) ?>" class="btn-sg-paper" onclick="handleApkDownloadClick()">
                                     <i class="bi bi-download" aria-hidden="true"></i>
                                     <span>Unduh SmartGrow-Mobile.apk</span>
-                                </a>
-                                <a href="<?= esc($mobile_url) ?>" class="btn-sg-moss-outline">
-                                    <i class="bi bi-phone" aria-hidden="true"></i>
-                                    <span>Buka Demo Web Mobile</span>
                                 </a>
                             </div>
                         </div>
@@ -524,8 +515,7 @@
                 <div class="d-flex align-items-center gap-3">
                     <a href="#fitur">Fitur</a>
                     <a href="#cara-pakai">Cara Pakai</a>
-                    <a href="<?= esc($login_url ?? site_url('login')) ?>">Masuk</a>
-                    <a href="<?= esc($mobile_url) ?>">Demo Mobile</a>
+                    <a href="#unduh">Unduh APK</a>
                 </div>
             </div>
         </div>

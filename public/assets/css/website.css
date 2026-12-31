@@ -2338,7 +2338,8 @@ section[id] {
 }
 
 .mock-val-pop {
-    display: inline-block;
+    display: block;
+    transform-origin: left center;
     animation: sgMockValPop 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
