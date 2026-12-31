@@ -155,7 +155,7 @@ body {
 }
 
 section[id] {
-    scroll-margin-top: 84px;
+    scroll-margin-top: 20px;
 }
 
 /* Focus Visible WCAG 2.2 (2px solid + 2px offset) */
@@ -1222,6 +1222,10 @@ section[id] {
 
     .sg-section {
         padding: 3.25rem 0;
+    }
+
+    section[id] {
+        scroll-margin-top: 32px;
     }
 
     .steps-grid {
