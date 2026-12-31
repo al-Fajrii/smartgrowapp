@@ -155,7 +155,7 @@ body {
 }
 
 section[id] {
-    scroll-margin-top: 20px;
+    scroll-margin-top: 0px;
 }
 
 /* Focus Visible WCAG 2.2 (2px solid + 2px offset) */
@@ -1225,7 +1225,7 @@ section[id] {
     }
 
     section[id] {
-        scroll-margin-top: 32px;
+        scroll-margin-top: 0px;
     }
 
     .steps-grid {

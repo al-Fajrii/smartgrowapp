@@ -20,7 +20,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- Design System Organic Biophilic SmartGrow -->
-    <link href="<?= base_url('assets/css/website.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('assets/css/website.css') ?>?v=2" rel="stylesheet">
 
     <!-- Terapkan preferensi tema sebelum render untuk mencegah flicker -->
     <script>
@@ -775,16 +775,31 @@
                 if (iosBox) iosBox.classList.remove('d-none');
             }
 
-            // Tutup navbar collapse saat link diklik di mobile
+            // Tutup navbar collapse saat link diklik di mobile & scroll presisi tepat di bawah navbar
             var navCollapse = document.getElementById('sgNavbarMenu');
-            if (navCollapse && typeof bootstrap !== 'undefined') {
-                navCollapse.querySelectorAll('a.nav-link').forEach(function (link) {
-                    link.addEventListener('click', function () {
+            document.querySelectorAll('a[href^="#"]').forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    var href = link.getAttribute('href');
+                    if (!href || href === '#' || href === '#konten-utama') return;
+                    var target = document.querySelector(href);
+                    if (!target) return;
+                    e.preventDefault();
+                    if (navCollapse && typeof bootstrap !== 'undefined') {
                         var inst = bootstrap.Collapse.getInstance(navCollapse);
                         if (inst) inst.hide();
-                    });
+                    }
+                    var navEl = document.querySelector('.sg-navbar');
+                    var navH = navEl ? navEl.offsetHeight : 64;
+                    var extraDrop = (href === '#beranda') ? 0 : 28;
+                    var targetY = (href === '#beranda')
+                        ? 0
+                        : Math.max(0, target.getBoundingClientRect().top + window.scrollY - navH + extraDrop);
+                    window.scrollTo({ top: targetY, behavior: 'smooth' });
+                    if (history.replaceState) {
+                        history.replaceState(null, '', href);
+                    }
                 });
-            }
+            });
 
             // Sticky mobile download bar muncul setelah melewati hero
             var heroEl = document.getElementById('beranda');
