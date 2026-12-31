@@ -1588,25 +1588,37 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
         }
     }
 
-    const strokeHex = isMoisture ? '#0d9488' : '#188655';
-    const gapStroke = isMoisture ? 'rgba(13, 148, 136, 0.35)' : 'rgba(24, 134, 85, 0.35)';
+    const isDarkTheme = document.documentElement.getAttribute('data-theme') === 'dark';
+    const strokeHex = isDarkTheme
+        ? (isMoisture ? '#2dd4bf' : '#34d399')
+        : (isMoisture ? '#0d9488' : '#188655');
+    const gapStroke = isDarkTheme
+        ? (isMoisture ? 'rgba(45, 212, 191, 0.42)' : 'rgba(52, 211, 153, 0.42)')
+        : (isMoisture ? 'rgba(13, 148, 136, 0.35)' : 'rgba(24, 134, 85, 0.35)');
+    const dotBgHex = isDarkTheme ? '#0f1b15' : '#ffffff';
+    const tickHex = isDarkTheme ? '#9db8aa' : '#64786e';
+    const gridHex = isDarkTheme ? 'rgba(157, 184, 170, 0.14)' : 'rgba(96, 113, 104, 0.10)';
     const targetRange = isMoisture
         ? {
             min: Number(latestActiveThreshold.min_moisture ?? 60),
             max: Number(latestActiveThreshold.max_moisture ?? 80),
-            bandColor: 'rgba(13, 148, 136, 0.06)',
-            lineColor: 'rgba(13, 148, 136, 0.22)'
+            bandColor: isDarkTheme ? 'rgba(45, 212, 191, 0.08)' : 'rgba(13, 148, 136, 0.06)',
+            lineColor: isDarkTheme ? 'rgba(45, 212, 191, 0.28)' : 'rgba(13, 148, 136, 0.22)'
         }
         : {
             min: Number(latestActiveThreshold.min_temp ?? 18),
             max: Number(latestActiveThreshold.max_temp ?? 28),
-            bandColor: 'rgba(24, 134, 85, 0.06)',
-            lineColor: 'rgba(24, 134, 85, 0.22)'
+            bandColor: isDarkTheme ? 'rgba(52, 211, 153, 0.08)' : 'rgba(24, 134, 85, 0.06)',
+            lineColor: isDarkTheme ? 'rgba(52, 211, 153, 0.28)' : 'rgba(24, 134, 85, 0.22)'
         };
 
-    const pointRadii = activeSeries.map((v, idx) => (idx === lastValidIdx && v !== null ? 3.5 : 0));
+    const pointRadii = activeSeries.map((v, idx) => {
+        if (v === null || v === undefined) return 0;
+        if (idx === lastValidIdx) return 4;
+        return isMonthly ? 2.6 : 0;
+    });
 
-    const chartSignature = `${currentTimeRange}:${currentChartMode}`;
+    const chartSignature = `${currentTimeRange}:${currentChartMode}:${isDarkTheme ? 'dark' : 'light'}`;
     if (telemetryChart && !forceRebuild && telemetryChart.$sig === chartSignature) {
         telemetryChart.data.labels = labels;
         telemetryChart.data.datasets[0].data = activeSeries;
@@ -1631,17 +1643,29 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
         const { chart } = context;
         const { ctx: c, chartArea } = chart;
         if (!chartArea) {
-            return isMoisture ? 'rgba(13, 148, 136, 0.12)' : 'rgba(24, 134, 85, 0.12)';
+            return isMoisture ? 'rgba(13, 148, 136, 0.14)' : 'rgba(24, 134, 85, 0.14)';
         }
         const grad = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-        if (isMoisture) {
-            grad.addColorStop(0, 'rgba(13, 148, 136, 0.22)');
-            grad.addColorStop(0.7, 'rgba(13, 148, 136, 0.05)');
-            grad.addColorStop(1, 'rgba(13, 148, 136, 0.0)');
+        if (isDarkTheme) {
+            if (isMoisture) {
+                grad.addColorStop(0, 'rgba(45, 212, 191, 0.30)');
+                grad.addColorStop(0.68, 'rgba(45, 212, 191, 0.07)');
+                grad.addColorStop(1, 'rgba(45, 212, 191, 0.0)');
+            } else {
+                grad.addColorStop(0, 'rgba(52, 211, 153, 0.30)');
+                grad.addColorStop(0.68, 'rgba(52, 211, 153, 0.07)');
+                grad.addColorStop(1, 'rgba(52, 211, 153, 0.0)');
+            }
         } else {
-            grad.addColorStop(0, 'rgba(24, 134, 85, 0.22)');
-            grad.addColorStop(0.7, 'rgba(24, 134, 85, 0.05)');
-            grad.addColorStop(1, 'rgba(24, 134, 85, 0.0)');
+            if (isMoisture) {
+                grad.addColorStop(0, 'rgba(13, 148, 136, 0.24)');
+                grad.addColorStop(0.7, 'rgba(13, 148, 136, 0.05)');
+                grad.addColorStop(1, 'rgba(13, 148, 136, 0.0)');
+            } else {
+                grad.addColorStop(0, 'rgba(24, 134, 85, 0.24)');
+                grad.addColorStop(0.7, 'rgba(24, 134, 85, 0.05)');
+                grad.addColorStop(1, 'rgba(24, 134, 85, 0.0)');
+            }
         }
         return grad;
     };
@@ -1654,10 +1678,11 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
             data: activeSeries,
             borderColor: strokeHex,
             backgroundColor: makeAreaGradient,
-            borderWidth: 1.85,
+            borderWidth: 2.2,
             borderCapStyle: 'round',
             borderJoinStyle: 'round',
-            tension: 0.28,
+            cubicInterpolationMode: 'monotone',
+            tension: 0.34,
             spanGaps: true,
             segment: {
                 // Garis putus-putus hanya jika ada jeda data > 3 menit (ESP32 sempat offline)
@@ -1665,13 +1690,13 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
                 borderColor: (sCtx) => (Math.abs((sCtx.p1DataIndex ?? 0) - (sCtx.p0DataIndex ?? 0)) > 3 ? gapStroke : undefined)
             },
             pointRadius: pointRadii,
-            pointBackgroundColor: '#ffffff',
+            pointBackgroundColor: dotBgHex,
             pointBorderColor: strokeHex,
-            pointBorderWidth: 2,
-            pointHoverRadius: 4.5,
-            pointHoverBackgroundColor: '#ffffff',
+            pointBorderWidth: 2.2,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: dotBgHex,
             pointHoverBorderColor: strokeHex,
-            pointHoverBorderWidth: 2.2,
+            pointHoverBorderWidth: 2.4,
             pointHitRadius: 16,
             fill: 'start',
             yAxisID: 'y'
@@ -1715,7 +1740,7 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
                 maxRotation: 0,
                 padding: 6,
                 font: { size: 10, weight: '600' },
-                color: '#6b7d73',
+                color: tickHex,
                 callback(val) {
                     const lbl = this.getLabelForValue(val);
                     if (!isMonthly && lbl === '23:59') {
@@ -1733,14 +1758,14 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
             max: yBounds.max,
             border: { display: false },
             grid: {
-                color: 'rgba(96, 113, 104, 0.09)',
+                color: gridHex,
                 tickLength: 0
             },
             ticks: {
                 maxTicksLimit: 5,
                 padding: 8,
                 font: { size: 10, weight: '600' },
-                color: '#6b7d73',
+                color: tickHex,
                 callback: (val) => isMoisture ? `${Math.round(val)}%` : `${Number(val).toFixed(0)}°`
             }
         }
@@ -3964,17 +3989,8 @@ function applyMobileTheme(theme) {
     if (meta) {
         meta.setAttribute('content', isDark ? '#0e1713' : '#188655');
     }
-    if (telemetryChart && telemetryChart.options && telemetryChart.options.scales) {
-        const tickColor = isDark ? '#95b0a2' : '#6b7d73';
-        const gridColor = isDark ? 'rgba(149, 176, 162, 0.14)' : 'rgba(96, 113, 104, 0.09)';
-        if (telemetryChart.options.scales.x && telemetryChart.options.scales.x.ticks) {
-            telemetryChart.options.scales.x.ticks.color = tickColor;
-        }
-        if (telemetryChart.options.scales.y) {
-            if (telemetryChart.options.scales.y.ticks) telemetryChart.options.scales.y.ticks.color = tickColor;
-            if (telemetryChart.options.scales.y.grid) telemetryChart.options.scales.y.grid.color = gridColor;
-        }
-        telemetryChart.update('none');
+    if (telemetryChart) {
+        renderHistoryChart(null, true);
     }
 }
 

@@ -2907,7 +2907,6 @@ button:focus:not(:focus-visible),
     color: var(--tp-ink);
 }
 
-[data-theme="dark"] .chart-live-box,
 [data-theme="dark"] .chart-stat-pill,
 [data-theme="dark"] .chart-mode-seg,
 [data-theme="dark"] .light-hour-box,
@@ -2916,6 +2915,12 @@ button:focus:not(:focus-visible),
     background-color: var(--tp-surface-soft);
     border-color: var(--tp-border);
     color: var(--tp-ink);
+}
+
+[data-theme="dark"] .chart-live-box {
+    background: linear-gradient(180deg, #0f1b15 0%, #14241d 100%) !important;
+    border-color: #243c30 !important;
+    box-shadow: inset 0 1px 0 rgba(140, 224, 179, 0.06);
 }
 
 [data-theme="dark"] .chart-seg-btn {
