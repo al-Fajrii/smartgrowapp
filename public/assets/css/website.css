@@ -926,11 +926,11 @@ section[id] {
 
 .mock-bottom-bar {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     background: var(--mock-card);
     border-top: 1px solid var(--mock-border);
-    padding: 6px 6px 8px;
-    gap: 4px;
+    padding: 6px 8px 8px;
+    gap: 6px;
 }
 
 .mock-tab-btn {

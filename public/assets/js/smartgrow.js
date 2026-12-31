@@ -3251,7 +3251,7 @@ function switchScreen(target) {
 }
 
 function setActiveNav(activeId) {
-    ['nav-beranda', 'nav-riwayat', 'nav-kontrol', 'nav-pengaturan'].forEach(id => {
+    ['nav-beranda', 'nav-kontrol', 'nav-pengaturan'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('active', id === activeId);
     });
@@ -3261,13 +3261,6 @@ function handleBottomNav(menu) {
     if (menu === 'beranda') {
         switchScreen('screen-dashboard');
         setActiveNav('nav-beranda');
-    } else if (menu === 'riwayat') {
-        switchScreen('screen-dashboard');
-        setActiveNav('nav-riwayat');
-        setTimeout(() => {
-            const chartEl = document.getElementById('section-riwayat');
-            if (chartEl) chartEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 80);
     } else if (menu === 'kontrol') {
         switchScreen('screen-control');
         setActiveNav('nav-kontrol');

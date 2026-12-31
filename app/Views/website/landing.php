@@ -20,7 +20,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- Design System Organic Biophilic SmartGrow -->
-    <link href="<?= base_url('assets/css/website.css') ?>?v=3" rel="stylesheet">
+    <link href="<?= base_url('assets/css/website.css') ?>?v=4" rel="stylesheet">
 
     <!-- Terapkan preferensi tema sebelum render untuk mencegah flicker -->
     <script>
@@ -303,13 +303,10 @@
                                         <button type="button" class="mock-tab-btn active" id="mockNavHome" onclick="setPhonePreview('normal')">
                                             <i class="bi bi-house-door-fill" aria-hidden="true"></i><span>Beranda</span>
                                         </button>
-                                        <button type="button" class="mock-tab-btn" id="mockNavAlert" onclick="setPhonePreview('alert')">
-                                            <i class="bi bi-clock-history" aria-hidden="true"></i><span>Riwayat</span>
-                                        </button>
                                         <button type="button" class="mock-tab-btn" id="mockNavCtrl" onclick="setPhonePreview('control')">
                                             <i class="bi bi-sliders" aria-hidden="true"></i><span>Kontrol</span>
                                         </button>
-                                        <button type="button" class="mock-tab-btn" onclick="setPhonePreview('normal')">
+                                        <button type="button" class="mock-tab-btn" onclick="setPhonePreview('alert')">
                                             <i class="bi bi-gear" aria-hidden="true"></i><span>Pengaturan</span>
                                         </button>
                                     </div>
@@ -651,12 +648,11 @@
             });
             movePreviewThumb(activeTabEl);
 
-            ['mockNavHome', 'mockNavAlert', 'mockNavCtrl'].forEach(function (id) {
+            ['mockNavHome', 'mockNavCtrl'].forEach(function (id) {
                 var el = document.getElementById(id);
                 if (!el) return;
                 el.classList.toggle('active',
-                    (id === 'mockNavHome' && mode === 'normal') ||
-                    (id === 'mockNavAlert' && mode === 'alert') ||
+                    (id === 'mockNavHome' && (mode === 'normal' || mode === 'alert')) ||
                     (id === 'mockNavCtrl' && mode === 'control')
                 );
             });

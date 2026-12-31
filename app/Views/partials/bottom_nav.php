@@ -8,11 +8,6 @@
             <span>Beranda</span>
         </button>
 
-        <button type="button" class="bottom-nav-item" id="nav-riwayat" onclick="handleBottomNav('riwayat')">
-            <i class="bi bi-clock-history"></i>
-            <span>Riwayat</span>
-        </button>
-
         <button type="button" class="bottom-nav-item" id="nav-kontrol" onclick="handleBottomNav('kontrol')">
             <i class="bi bi-sliders"></i>
             <span>Kontrol</span>
