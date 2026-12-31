@@ -1422,26 +1422,13 @@ const smartgrowChartDecorPlugin = {
         ctx.clip();
 
         // Pita zona target ideal lembut (jika masuk dalam area pandang sumbu Y)
-        const targetRange = chart.$targetRange;
-        if (targetRange && Number.isFinite(targetRange.min) && Number.isFinite(targetRange.max)) {
-            const yTop = scales.y.getPixelForValue(targetRange.max);
-            const yBottom = scales.y.getPixelForValue(targetRange.min);
-            if (yBottom > chartArea.top && yTop < chartArea.bottom) {
-                const clampedTop = Math.max(chartArea.top, yTop);
-                const clampedBot = Math.min(chartArea.bottom, yBottom);
-                if (clampedBot > clampedTop) {
-                    ctx.fillStyle = targetRange.bandColor || 'rgba(24, 134, 85, 0.055)';
-                    ctx.fillRect(chartArea.left, clampedTop, chartArea.right - chartArea.left, clampedBot - clampedTop);
-                }
-            }
-        }
-
-        // Garis acuan putus-putus horizontal pada nilai rata-rata (seperti referensi grafik)
+        // Garis acuan putus-putus horizontal pada nilai rata-rata (tanpa kotak bayangan background)
         const baselineVal = chart.$baselineAvg;
         if (Number.isFinite(baselineVal)) {
             const yBase = scales.y.getPixelForValue(baselineVal);
             if (yBase >= chartArea.top && yBase <= chartArea.bottom) {
-                ctx.strokeStyle = 'rgba(96, 113, 104, 0.38)';
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                ctx.strokeStyle = isDark ? 'rgba(157, 184, 170, 0.30)' : 'rgba(96, 113, 104, 0.34)';
                 ctx.lineWidth = 1.1;
                 ctx.setLineDash([4, 4]);
                 ctx.beginPath();
@@ -1641,29 +1628,37 @@ function renderHistoryChart(logs24h, forceRebuild = false) {
     const ctx = canvas.getContext('2d');
     const makeAreaGradient = (context) => {
         const { chart } = context;
-        const { ctx: c, chartArea } = chart;
+        const { ctx: c, chartArea, scales } = chart;
         if (!chartArea) {
             return isMoisture ? 'rgba(13, 148, 136, 0.14)' : 'rgba(24, 134, 85, 0.14)';
         }
-        const grad = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+        // Gradasi mengikuti puncak data aktual agar rapi menempel di bawah garis grafik
+        let yTop = chartArea.top;
+        if (scales && scales.y && Number.isFinite(stats.max)) {
+            const peakY = scales.y.getPixelForValue(stats.max);
+            if (Number.isFinite(peakY)) {
+                yTop = Math.max(chartArea.top, Math.min(chartArea.bottom - 18, peakY));
+            }
+        }
+        const grad = c.createLinearGradient(0, yTop, 0, chartArea.bottom);
         if (isDarkTheme) {
             if (isMoisture) {
-                grad.addColorStop(0, 'rgba(45, 212, 191, 0.30)');
-                grad.addColorStop(0.68, 'rgba(45, 212, 191, 0.07)');
+                grad.addColorStop(0, 'rgba(45, 212, 191, 0.34)');
+                grad.addColorStop(0.55, 'rgba(45, 212, 191, 0.10)');
                 grad.addColorStop(1, 'rgba(45, 212, 191, 0.0)');
             } else {
-                grad.addColorStop(0, 'rgba(52, 211, 153, 0.30)');
-                grad.addColorStop(0.68, 'rgba(52, 211, 153, 0.07)');
+                grad.addColorStop(0, 'rgba(52, 211, 153, 0.34)');
+                grad.addColorStop(0.55, 'rgba(52, 211, 153, 0.10)');
                 grad.addColorStop(1, 'rgba(52, 211, 153, 0.0)');
             }
         } else {
             if (isMoisture) {
-                grad.addColorStop(0, 'rgba(13, 148, 136, 0.24)');
-                grad.addColorStop(0.7, 'rgba(13, 148, 136, 0.05)');
+                grad.addColorStop(0, 'rgba(13, 148, 136, 0.28)');
+                grad.addColorStop(0.58, 'rgba(13, 148, 136, 0.07)');
                 grad.addColorStop(1, 'rgba(13, 148, 136, 0.0)');
             } else {
-                grad.addColorStop(0, 'rgba(24, 134, 85, 0.24)');
-                grad.addColorStop(0.7, 'rgba(24, 134, 85, 0.05)');
+                grad.addColorStop(0, 'rgba(24, 134, 85, 0.28)');
+                grad.addColorStop(0.58, 'rgba(24, 134, 85, 0.07)');
                 grad.addColorStop(1, 'rgba(24, 134, 85, 0.0)');
             }
         }
