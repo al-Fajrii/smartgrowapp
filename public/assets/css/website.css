@@ -456,15 +456,40 @@ section[id] {
 }
 
 .preview-switcher {
+    position: relative;
     display: inline-flex;
     background: var(--bg-subtle);
     border: 1px solid var(--border-hairline);
-    border-radius: 12px;
+    border-radius: 13px;
     padding: 4px;
     gap: 4px;
+    max-width: 100%;
+}
+
+.preview-switcher-thumb {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    height: calc(100% - 8px);
+    border-radius: 9px;
+    background: var(--bg-card);
+    box-shadow: 0 3px 10px rgba(15, 28, 21, 0.12), 0 1px 2px rgba(15, 28, 21, 0.08);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 340ms cubic-bezier(0.34, 1.28, 0.64, 1),
+                width 340ms cubic-bezier(0.34, 1.28, 0.64, 1),
+                opacity 180ms ease;
+    will-change: transform, width;
+}
+
+.preview-switcher.has-thumb .preview-switcher-thumb {
+    opacity: 1;
 }
 
 .preview-tab {
+    position: relative;
+    z-index: 1;
     border: none;
     background: transparent;
     color: var(--ink-secondary);
@@ -474,7 +499,11 @@ section[id] {
     padding: 0.45rem 0.85rem;
     border-radius: 9px;
     cursor: pointer;
-    transition: background-color 180ms ease, color 180ms ease;
+    transition: color 220ms ease, transform 140ms ease;
+}
+
+.preview-tab:active {
+    transform: scale(0.96);
 }
 
 .preview-tab:hover {
@@ -485,6 +514,11 @@ section[id] {
     background: var(--bg-card);
     color: var(--ink-primary);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.preview-switcher.has-thumb .preview-tab.active {
+    background: transparent;
+    box-shadow: none;
 }
 
 .phone-device {
@@ -1069,17 +1103,49 @@ section[id] {
 }
 
 /* ==========================================================================
-   STAGGER REVEAL MOTION (380ms, STANDARD TIER — SAFE FOR REDUCED MOTION)
+   STAGGER SCROLL-REVEAL MOTION (620ms, SAFE FOR REDUCED MOTION)
    ========================================================================== */
 .reveal-item {
     opacity: 0;
-    transform: translateY(14px);
-    transition: opacity 380ms var(--ease-out), transform 380ms var(--ease-out);
+    transform: translateY(28px) scale(0.975);
+    transition: opacity 620ms var(--ease-out), transform 620ms var(--ease-out);
+    will-change: opacity, transform;
 }
 
 .reveal-item.is-revealed {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
+}
+
+.reveal-item .range-bar-zone {
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
+}
+
+.reveal-item.is-revealed .range-bar-zone {
+    transform: scaleX(1);
+}
+
+@keyframes sgMockEnter {
+    from {
+        opacity: 0;
+        transform: translateY(9px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.mock-pane-enter {
+    animation: sgMockEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mock-sensor-box,
+.mock-status-tag,
+.mock-alert-strip {
+    transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease, transform 220ms ease;
 }
 
 /* ==========================================================================

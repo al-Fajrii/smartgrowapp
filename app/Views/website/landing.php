@@ -140,7 +140,8 @@
                     <!-- INTERACTIVE PHONE PREVIEW -->
                     <div class="col-lg-6">
                         <div class="preview-wrap">
-                            <div class="preview-switcher" role="tablist" aria-label="Pilih simulasi tampilan aplikasi" onkeydown="handlePreviewTabKeydown(event)">
+                            <div class="preview-switcher" id="previewSwitcher" role="tablist" aria-label="Pilih simulasi tampilan aplikasi" onkeydown="handlePreviewTabKeydown(event)">
+                                <span class="preview-switcher-thumb" id="previewSwitcherThumb" aria-hidden="true"></span>
                                 <button type="button" class="preview-tab active" role="tab" aria-selected="true"
                                     aria-controls="mockPaneHome" id="tabPreviewNormal" onclick="setPhonePreview('normal')">
                                     Kondisi Normal
@@ -301,7 +302,7 @@
         <!-- FITUR UTAMA (BENTO GRID ASIMETRIS) -->
         <section id="fitur" class="sg-section sg-section-surface">
             <div class="container">
-                <div class="mb-4">
+                <div class="mb-4 reveal-item">
                     <div class="sg-section-label">Fitur Utama</div>
                     <h2 class="sg-section-heading">Apa yang dikerjakan SmartGrow setiap hari</h2>
                     <p class="sg-section-sub">
@@ -407,8 +408,10 @@
         <!-- CARA MENGGUNAKAN PRODUK -->
         <section id="cara-pakai" class="sg-section">
             <div class="container">
-                <div class="sg-section-label">Cara Menggunakan</div>
-                <h2 class="sg-section-heading">Mulai pantau kebun Anda dalam 4 langkah mudah</h2>
+                <div class="reveal-item">
+                    <div class="sg-section-label">Cara Menggunakan</div>
+                    <h2 class="sg-section-heading">Mulai pantau kebun Anda dalam 4 langkah mudah</h2>
+                </div>
 
                 <div class="steps-grid">
                     <div class="step-col reveal-item">
@@ -582,6 +585,22 @@
             if (targetEl) targetEl.focus();
         }
 
+        function movePreviewThumb(activeBtn) {
+            var switcher = document.getElementById('previewSwitcher');
+            var thumb = document.getElementById('previewSwitcherThumb');
+            if (!switcher || !thumb || !activeBtn) return;
+            switcher.classList.add('has-thumb');
+            thumb.style.width = activeBtn.offsetWidth + 'px';
+            thumb.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+        }
+
+        function animateMockPane(el) {
+            if (!el) return;
+            el.classList.remove('mock-pane-enter');
+            void el.offsetWidth;
+            el.classList.add('mock-pane-enter');
+        }
+
         function setPhonePreview(mode) {
             currentPreviewMode = mode;
             var paneHome = document.getElementById('mockPaneHome');
@@ -596,6 +615,7 @@
             var chartLbl = document.getElementById('mockChartLabel');
             var chartPath = document.getElementById('mockChartPath');
             var sub = document.getElementById('mockHeaderSub');
+            var activeTabEl = null;
 
             ['tabPreviewNormal', 'tabPreviewAlert', 'tabPreviewControl'].forEach(function (id) {
                 var el = document.getElementById(id);
@@ -606,7 +626,9 @@
                 el.classList.toggle('active', isAct);
                 el.setAttribute('aria-selected', isAct ? 'true' : 'false');
                 el.setAttribute('tabindex', isAct ? '0' : '-1');
+                if (isAct) activeTabEl = el;
             });
+            movePreviewThumb(activeTabEl);
 
             ['mockNavHome', 'mockNavAlert', 'mockNavCtrl'].forEach(function (id) {
                 var el = document.getElementById(id);
@@ -621,12 +643,14 @@
             if (mode === 'control') {
                 paneHome.classList.add('d-none');
                 paneCtrl.classList.remove('d-none');
+                animateMockPane(paneCtrl);
                 if (sub) sub.textContent = 'Kontrol Kebun & Preset';
                 return;
             }
 
             paneCtrl.classList.add('d-none');
             paneHome.classList.remove('d-none');
+            animateMockPane(paneHome);
             if (sub) sub.textContent = 'Pemantauan Kebun Hidroponik';
 
             if (mode === 'alert') {
@@ -690,6 +714,18 @@
             var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             updateThemeUI(saved || (prefersDark ? 'dark' : 'light'));
 
+            // Posisikan sliding pill toggle pratinjau awal & jaga responsif saat resize
+            var initActiveTab = document.querySelector('#previewSwitcher .preview-tab.active');
+            movePreviewThumb(initActiveTab);
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(function () {
+                    movePreviewThumb(document.querySelector('#previewSwitcher .preview-tab.active'));
+                });
+            }
+            window.addEventListener('resize', function () {
+                movePreviewThumb(document.querySelector('#previewSwitcher .preview-tab.active'));
+            });
+
             // Deteksi iPhone / iPad
             var ua = navigator.userAgent || '';
             if (/iPhone|iPad|iPod/i.test(ua)) {
@@ -729,7 +765,7 @@
                     var visibleBatch = 0;
                     entries.forEach(function (entry) {
                         if (entry.isIntersecting) {
-                            var delay = Math.min(visibleBatch * 60, 240);
+                            var delay = Math.min(visibleBatch * 90, 360);
                             visibleBatch++;
                             setTimeout(function () {
                                 entry.target.classList.add('is-revealed');
@@ -737,7 +773,7 @@
                             observer.unobserve(entry.target);
                         }
                     });
-                }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+                }, { threshold: 0.1, rootMargin: '0px 0px -20px 0px' });
                 revealEls.forEach(function (el) { revealObs.observe(el); });
             }
         });
