@@ -46,6 +46,7 @@
     --mock-pill-bg: #e2f1e8;
     --mock-pill-ink: #125c38;
 
+    --font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-serif: 'Playfair Display', Georgia, serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1884,6 +1885,25 @@ section[id] {
 
 .phone-device:hover {
     animation-play-state: paused;
+}
+
+/* Display Typography (Outfit) untuk judul, brand, dan angka sensor agar eyecatching & mudah dibaca */
+.sg-brand-name,
+.sg-hero-title,
+.sg-section-heading,
+.bento-title,
+.step-heading,
+.mock-brand-title,
+.mock-plant-name,
+.mock-sensor-v,
+.sg-auth-aside-title,
+.sg-auth-card-title,
+.download-panel h2 {
+    font-family: var(--font-display);
+}
+
+.mock-sensor-v {
+    font-variant-numeric: tabular-nums;
 }
 
 .btn-sg-primary,

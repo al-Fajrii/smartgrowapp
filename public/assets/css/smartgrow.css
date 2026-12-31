@@ -24,6 +24,9 @@
     --tp-danger: #cc513f;
     --tp-danger-soft: #fff1ef;
 
+    --tp-font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --tp-font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
     --bs-success: #188655;
     --bs-success-rgb: 24, 134, 85;
 }
@@ -39,13 +42,29 @@ body {
     background-color: var(--tp-bg-outer);
     background-image: radial-gradient(circle at 50% 0%, #f1f6eb 0%, #e4ece7 100%);
     color: var(--tp-ink);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--tp-font-body);
     margin: 0;
     padding: 0;
     min-height: 100vh;
     min-height: 100dvh;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+.brand-title,
+.telemetry-value,
+.chart-stat-val,
+.growth-hst-headline,
+.preset-choice-title,
+.threshold-db-cell strong,
+#activePresetLabel {
+    font-family: var(--tp-font-display);
+}
+
+.telemetry-value,
+.chart-stat-val {
+    font-variant-numeric: tabular-nums;
 }
 
 button,
