@@ -167,7 +167,7 @@
                                             </span>
                                             <div>
                                                 <div class="mock-brand-title">Smart<span class="sg-brand-accent">Grow</span></div>
-                                                <div class="mock-brand-sub" id="mockHeaderSub">Pemantauan Kebun Hidroponik</div>
+                                                <div class="mock-brand-sub" id="mockHeaderSub">Hidroponik Pintar</div>
                                             </div>
                                         </div>
                                         <span class="mock-pill-live"><span class="mock-pill-live-dot" aria-hidden="true"></span>Terhubung</span>
@@ -181,10 +181,15 @@
                                         </div>
 
                                         <div class="mock-plant-card">
-                                            <div class="mock-plant-eyebrow">PROFIL TANAMAN AKTIF</div>
-                                            <div class="mock-plant-name">Selada Hidroponik</div>
+                                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                                <div>
+                                                    <div class="mock-plant-eyebrow">TANAMAN AKTIF</div>
+                                                    <div class="mock-plant-name mb-0">Selada Hidroponik</div>
+                                                </div>
+                                                <span class="mock-hero-ganti"><i class="bi bi-sliders" aria-hidden="true"></i>Ganti</span>
+                                            </div>
                                             <div class="mock-progress-row">
-                                                <span>Hari ke-15 / 32 &bull; Fase Remaja</span>
+                                                <span>Hari ke-15 dari 32 &bull; Fase Remaja</span>
                                                 <strong style="color:#93d9ab;">Panen ±17 hr</strong>
                                             </div>
                                             <div class="mock-progress-track" aria-hidden="true">
@@ -195,40 +200,52 @@
                                         <div class="mock-sensor-grid">
                                             <div class="mock-sensor-box" id="mockCardTemp">
                                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                                    <i class="bi bi-thermometer-half sg-brand-accent" aria-hidden="true"></i>
-                                                    <span class="font-mono-sg" style="font-size:0.54rem;color:var(--mock-muted);">18–28°C</span>
+                                                    <span class="mock-icon-box" id="mockIconBoxTemp"><i class="bi bi-thermometer-half" aria-hidden="true"></i></span>
+                                                    <span class="mock-target-pill">18.0–28.0°C</span>
                                                 </div>
                                                 <div class="mock-sensor-k">SUHU UDARA</div>
-                                                <div class="mock-sensor-v" id="mockValTemp">24.5°C</div>
-                                                <span class="mock-status-tag" id="mockTagTemp">Suhu Ideal</span>
+                                                <div class="mock-sensor-v" id="mockValTemp">24.5<small>°C</small></div>
+                                                <span class="mock-status-tag" id="mockTagTemp"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Suhu Ideal</span>
                                             </div>
 
                                             <div class="mock-sensor-box" id="mockCardMoist">
                                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                                    <i class="bi bi-moisture sg-brand-accent" aria-hidden="true"></i>
-                                                    <span class="font-mono-sg" style="font-size:0.54rem;color:var(--mock-muted);">60–80%</span>
+                                                    <span class="mock-icon-box"><i class="bi bi-moisture" aria-hidden="true"></i></span>
+                                                    <span class="mock-target-pill">60–80%</span>
                                                 </div>
                                                 <div class="mock-sensor-k">KELEMBABAN TANAH</div>
-                                                <div class="mock-sensor-v" id="mockValMoist">72%</div>
-                                                <span class="mock-status-tag" id="mockTagMoist">Lembab Ideal</span>
+                                                <div class="mock-sensor-v" id="mockValMoist">72<small>%</small></div>
+                                                <span class="mock-status-tag" id="mockTagMoist"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Lembab Ideal</span>
                                             </div>
 
                                             <div class="mock-sensor-box is-wide" id="mockCardWater">
-                                                <div>
-                                                    <div class="mock-sensor-k">ISI TANGKI AIR</div>
-                                                    <div class="mock-sensor-v" id="mockValWater" style="font-size:0.9rem;">Penuh</div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="mock-icon-box" id="mockIconBoxWater"><i class="bi bi-droplet-half" aria-hidden="true"></i></span>
+                                                    <div>
+                                                        <div class="mock-sensor-k">ISI TANGKI AIR</div>
+                                                        <div class="mock-sensor-v" id="mockValWater" style="font-size:0.9rem;">Penuh</div>
+                                                    </div>
                                                 </div>
-                                                <span class="mock-status-tag mt-0" id="mockTagWater">Aman</span>
+                                                <span class="mock-status-tag mt-0" id="mockTagWater"><i class="bi bi-droplet-fill me-1" aria-hidden="true"></i>Aman</span>
                                             </div>
                                         </div>
 
                                         <div class="mock-chart-panel">
                                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <span style="font-size:0.58rem;font-weight:800;color:var(--mock-ink);">TREN SUHU UDARA (24 JAM)</span>
-                                                <span class="font-mono-sg sg-brand-accent" style="font-size:0.56rem;" id="mockChartLabel">24.5°C</span>
+                                                <span style="font-size:0.56rem;font-weight:800;color:var(--mock-ink);letter-spacing:0.02em;">GRAFIK SENSOR</span>
+                                                <span class="font-mono-sg" style="font-size:0.52rem;color:var(--mock-muted);" id="mockChartLabel">14:15 WIB</span>
                                             </div>
-                                            <svg viewBox="0 0 260 40" width="100%" height="38" fill="none" aria-hidden="true">
-                                                <path id="mockChartPath" d="M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 260 15" stroke="currentColor" class="sg-brand-accent" stroke-width="2.2" stroke-linecap="round"/>
+                                            <svg viewBox="0 0 260 40" width="100%" height="36" fill="none" aria-hidden="true">
+                                                <defs>
+                                                    <linearGradient id="mockAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="0%" stop-color="#188655" stop-opacity="0.22"/>
+                                                        <stop offset="100%" stop-color="#188655" stop-opacity="0"/>
+                                                    </linearGradient>
+                                                </defs>
+                                                <line x1="0" y1="22" x2="260" y2="22" stroke="rgba(96,113,104,0.32)" stroke-width="1" stroke-dasharray="3 3"/>
+                                                <path id="mockChartArea" d="M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 254 15 L254 40 L0 40 Z" fill="url(#mockAreaGrad)"/>
+                                                <path id="mockChartPath" d="M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 254 15" stroke="currentColor" class="sg-brand-accent" stroke-width="2" stroke-linecap="round"/>
+                                                <circle id="mockChartDot" cx="254" cy="15" r="3" fill="#ffffff" stroke="#188655" stroke-width="2"/>
                                             </svg>
                                         </div>
                                     </div>
@@ -238,8 +255,8 @@
                                         <div style="font-size:0.58rem;font-weight:800;color:var(--mock-muted);margin-bottom:6px;">PERALATAN KEBUN</div>
                                         <div class="mock-control-row">
                                             <div>
-                                                <div style="font-size:0.74rem;font-weight:800;color:var(--mock-ink);">Pompa Penyiraman</div>
-                                                <div style="font-size:0.58rem;color:var(--accent-green);font-weight:600;">Siaga Otomatis (Aktif &lt; 60%)</div>
+                                                <div style="font-size:0.74rem;font-weight:800;color:var(--mock-ink);">Pompa Air</div>
+                                                <div style="font-size:0.58rem;color:var(--accent-green);font-weight:600;">Siaga Otomatis (&lt; 60%)</div>
                                             </div>
                                             <span class="mock-auto-pill">AUTO</span>
                                         </div>
@@ -282,7 +299,7 @@
                                             <i class="bi bi-house-door-fill" aria-hidden="true"></i><span>Beranda</span>
                                         </button>
                                         <button type="button" class="mock-tab-btn" id="mockNavAlert" onclick="setPhonePreview('alert')">
-                                            <i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>Peringatan</span>
+                                            <i class="bi bi-clock-history" aria-hidden="true"></i><span>Riwayat</span>
                                         </button>
                                         <button type="button" class="mock-tab-btn" id="mockNavCtrl" onclick="setPhonePreview('control')">
                                             <i class="bi bi-sliders" aria-hidden="true"></i><span>Kontrol</span>
@@ -651,41 +668,66 @@
             paneCtrl.classList.add('d-none');
             paneHome.classList.remove('d-none');
             animateMockPane(paneHome);
-            if (sub) sub.textContent = 'Pemantauan Kebun Hidroponik';
+            if (sub) sub.textContent = 'Hidroponik Pintar';
+
+            var chartArea = document.getElementById('mockChartArea');
+            var chartDot = document.getElementById('mockChartDot');
+            var iconBoxTemp = document.getElementById('mockIconBoxTemp');
+            var iconBoxWater = document.getElementById('mockIconBoxWater');
 
             if (mode === 'alert') {
                 alertBanner.classList.remove('d-none');
                 cardTemp.className = 'mock-sensor-box is-danger';
-                valTemp.textContent = '33.5°C';
+                valTemp.innerHTML = '33.5<small>°C</small>';
                 tagTemp.className = 'mock-status-tag is-danger';
-                tagTemp.textContent = 'Sangat Panas!';
+                tagTemp.innerHTML = '<i class="bi bi-thermometer-sun me-1" aria-hidden="true"></i>Sangat Panas!';
+                if (iconBoxTemp) iconBoxTemp.className = 'mock-icon-box is-danger';
 
                 cardWater.className = 'mock-sensor-box is-wide is-warn';
                 valWater.textContent = 'Menipis';
                 tagWater.className = 'mock-status-tag is-warn mt-0';
-                tagWater.textContent = 'Segera Isi Air';
+                tagWater.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Segera Isi Air';
+                if (iconBoxWater) iconBoxWater.className = 'mock-icon-box is-warn';
 
-                if (chartLbl) { chartLbl.textContent = '33.5°C'; chartLbl.style.color = 'var(--accent-danger)'; }
+                if (chartLbl) { chartLbl.textContent = '14:15 WIB'; }
                 if (chartPath) {
-                    chartPath.setAttribute('d', 'M0 30 C 40 27, 80 24, 120 19 C 160 15, 200 10, 260 6');
+                    chartPath.setAttribute('d', 'M0 30 C 40 27, 80 24, 120 19 C 160 15, 200 10, 254 6');
                     chartPath.setAttribute('stroke', 'var(--accent-danger)');
+                }
+                if (chartArea) {
+                    chartArea.setAttribute('d', 'M0 30 C 40 27, 80 24, 120 19 C 160 15, 200 10, 254 6 L254 40 L0 40 Z');
+                    chartArea.setAttribute('fill', 'rgba(180, 35, 24, 0.14)');
+                }
+                if (chartDot) {
+                    chartDot.setAttribute('cy', '6');
+                    chartDot.setAttribute('stroke', 'var(--accent-danger)');
                 }
             } else {
                 alertBanner.classList.add('d-none');
                 cardTemp.className = 'mock-sensor-box';
-                valTemp.textContent = '24.5°C';
+                valTemp.innerHTML = '24.5<small>°C</small>';
                 tagTemp.className = 'mock-status-tag';
-                tagTemp.textContent = 'Suhu Ideal';
+                tagTemp.innerHTML = '<i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Suhu Ideal';
+                if (iconBoxTemp) iconBoxTemp.className = 'mock-icon-box';
 
                 cardWater.className = 'mock-sensor-box is-wide';
                 valWater.textContent = 'Penuh';
                 tagWater.className = 'mock-status-tag mt-0';
-                tagWater.textContent = 'Aman';
+                tagWater.innerHTML = '<i class="bi bi-droplet-fill me-1" aria-hidden="true"></i>Aman';
+                if (iconBoxWater) iconBoxWater.className = 'mock-icon-box';
 
-                if (chartLbl) { chartLbl.textContent = '24.5°C'; chartLbl.style.color = 'var(--accent-green)'; }
+                if (chartLbl) { chartLbl.textContent = '14:15 WIB'; }
                 if (chartPath) {
-                    chartPath.setAttribute('d', 'M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 260 15');
+                    chartPath.setAttribute('d', 'M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 254 15');
                     chartPath.setAttribute('stroke', 'var(--accent-green)');
+                }
+                if (chartArea) {
+                    chartArea.setAttribute('d', 'M0 28 C 35 25, 65 18, 100 20 C 135 22, 175 14, 215 17 C 235 19, 248 16, 254 15 L254 40 L0 40 Z');
+                    chartArea.setAttribute('fill', 'url(#mockAreaGrad)');
+                }
+                if (chartDot) {
+                    chartDot.setAttribute('cy', '15');
+                    chartDot.setAttribute('stroke', 'var(--accent-green)');
                 }
             }
         }
