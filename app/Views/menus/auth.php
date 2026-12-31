@@ -5,14 +5,23 @@
 <div class="apk-auth-wrap">
     <!-- Hero Branding Atas (Clean Full-Bleed Deep Forest) -->
     <div class="apk-auth-hero">
-        <div class="apk-auth-brand-row">
-            <span class="apk-auth-logo">
-                <img src="<?= base_url('assets/icons/icon-192x192.png') ?>" alt="Logo SmartGrow">
-            </span>
-            <div class="min-w-0">
-                <div class="apk-auth-brand">Smart<span>Grow</span></div>
-                <div class="apk-auth-brand-sub">Hidroponik Pintar IoT</div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div class="apk-auth-brand-row mb-0">
+                <span class="apk-auth-logo">
+                    <img src="<?= base_url('assets/icons/icon-192x192.png') ?>" alt="Logo SmartGrow">
+                </span>
+                <div class="min-w-0">
+                    <div class="apk-auth-brand">Smart<span>Grow</span></div>
+                    <div class="apk-auth-brand-sub">Hidroponik Pintar</div>
+                </div>
             </div>
+
+            <button type="button" class="mobile-theme-switch is-on-dark" id="mobileAuthThemeToggle" onclick="toggleMobileTheme()"
+                aria-label="Ganti mode terang atau gelap" aria-pressed="false" title="Mode Gelap / Terang">
+                <span class="mobile-theme-knob" aria-hidden="true"></span>
+                <span class="mobile-theme-icon is-sun" aria-hidden="true"><i class="bi bi-sun-fill"></i></span>
+                <span class="mobile-theme-icon is-moon" aria-hidden="true"><i class="bi bi-moon-stars-fill"></i></span>
+            </button>
         </div>
         <h1 class="apk-auth-title" id="apkAuthHeading">Selamat Datang</h1>
         <p class="apk-auth-sub" id="apkAuthSubheading">

@@ -3980,11 +3980,13 @@ const SMARTGROW_MOBILE_THEME_KEY = 'smartgrow_web_theme';
 function applyMobileTheme(theme) {
     const isDark = theme === 'dark';
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    const btn = document.getElementById('mobileThemeToggle');
-    if (btn) {
-        btn.classList.toggle('is-dark', isDark);
-        btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-    }
+    ['mobileThemeToggle', 'mobileAuthThemeToggle'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+            btn.classList.toggle('is-dark', isDark);
+            btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        }
+    });
     const meta = document.getElementById('metaThemeColor');
     if (meta) {
         meta.setAttribute('content', isDark ? '#0e1713' : '#188655');

@@ -2983,3 +2983,99 @@ button:focus:not(:focus-visible),
     background-color: rgba(36, 179, 112, 0.14);
     border-color: var(--tp-green) !important;
 }
+
+
+/* ==========================================================================
+   APK AUTH SCREEN — DARK MODE & SMOOTH MOTION POLISH
+   ========================================================================== */
+.mobile-theme-switch.is-on-dark {
+    border-color: rgba(140, 224, 179, 0.34);
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.mobile-theme-switch.is-on-dark.is-dark {
+    background: rgba(10, 22, 16, 0.55);
+    border-color: rgba(140, 224, 179, 0.42);
+}
+
+.apk-auth-hero {
+    animation: sgFadeUp 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.apk-auth-sheet {
+    animation: sgScreenIn 420ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+.apk-auth-tab {
+    transition: background-color 220ms ease, color 220ms ease, box-shadow 220ms ease, transform 140ms ease;
+}
+
+.apk-auth-tab:active {
+    transform: scale(0.97);
+}
+
+[data-theme="dark"] .apk-auth-wrap {
+    background: linear-gradient(180deg, #0c1f17 0%, #0e1713 100%);
+}
+
+[data-theme="dark"] .apk-auth-sheet {
+    background-color: var(--tp-bg-app);
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .apk-auth-tabs {
+    background-color: var(--tp-surface);
+    border-color: var(--tp-border);
+}
+
+[data-theme="dark"] .apk-auth-tab {
+    color: var(--tp-muted);
+}
+
+[data-theme="dark"] .apk-auth-tab.active {
+    background-color: var(--tp-surface-soft);
+    color: var(--tp-ink);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+[data-theme="dark"] .apk-field-label,
+[data-theme="dark"] .apk-remember-row {
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .apk-input {
+    background-color: var(--tp-surface);
+    border-color: var(--tp-border);
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .apk-input::placeholder {
+    color: var(--tp-muted);
+}
+
+[data-theme="dark"] .apk-input:focus {
+    background-color: var(--tp-surface-soft);
+    border-color: var(--tp-green);
+}
+
+[data-theme="dark"] .apk-pass-toggle:hover {
+    background-color: var(--tp-surface-soft);
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .apk-btn-secondary {
+    background-color: var(--tp-surface);
+    border-color: var(--tp-border);
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .apk-btn-secondary:hover {
+    background-color: var(--tp-surface-soft);
+    border-color: var(--tp-green);
+    color: var(--tp-green-dark);
+}
+
+[data-theme="dark"] .apk-reset-box {
+    background-color: var(--tp-surface);
+    border-color: var(--tp-border);
+}
