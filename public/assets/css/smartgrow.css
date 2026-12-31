@@ -2730,3 +2730,251 @@ button:focus:not(:focus-visible),
         transform: none !important;
     }
 }
+
+
+/* ==========================================================================
+   HEADER COMPACT AVATAR + ANIMATED DARK MODE TOGGLE + FULL DARK MODE THEME
+   ========================================================================== */
+.mobile-header-avatar-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 160ms ease;
+}
+
+.mobile-header-avatar-btn:active {
+    transform: scale(0.92);
+}
+
+.mobile-account-avatar.is-header {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    box-shadow: 0 3px 10px rgba(17, 47, 35, 0.14);
+}
+
+.mobile-theme-switch {
+    position: relative;
+    width: 52px;
+    height: 30px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--tp-border);
+    background: linear-gradient(135deg, #f3ecda 0%, #e5f2ea 100%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 2px rgba(17, 47, 35, 0.1);
+    transition: background 320ms ease, border-color 260ms ease, transform 140ms ease;
+}
+
+.mobile-theme-switch:active {
+    transform: scale(0.94);
+}
+
+.mobile-theme-switch.is-dark {
+    background: linear-gradient(135deg, #13251d 0%, #1d392c 100%);
+    border-color: rgba(140, 224, 179, 0.32);
+}
+
+.mobile-theme-icon {
+    position: relative;
+    z-index: 1;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    transition: opacity 240ms ease, transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1), color 240ms ease;
+}
+
+.mobile-theme-icon.is-sun {
+    color: #c27803;
+    opacity: 1;
+}
+
+.mobile-theme-icon.is-moon {
+    color: #6b7d73;
+    opacity: 0.5;
+    transform: scale(0.85);
+}
+
+.mobile-theme-switch.is-dark .mobile-theme-icon.is-sun {
+    color: #8aa396;
+    opacity: 0.4;
+    transform: rotate(45deg) scale(0.8);
+}
+
+.mobile-theme-switch.is-dark .mobile-theme-icon.is-moon {
+    color: #8ce0b3;
+    opacity: 1;
+    transform: scale(1.05);
+}
+
+.mobile-theme-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(17, 47, 35, 0.2);
+    transform: translateX(0);
+    transition: transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1), background-color 260ms ease;
+    z-index: 0;
+}
+
+.mobile-theme-switch.is-dark .mobile-theme-knob {
+    transform: translateX(22px);
+    background: #204d39;
+    box-shadow: 0 2px 8px rgba(36, 168, 103, 0.4);
+}
+
+.online-pill {
+    padding: 0.26rem 0.58rem;
+    font-size: 0.67rem;
+}
+
+.alert-extreme-banner {
+    padding: 0.58rem 0.8rem;
+    border-radius: 13px;
+}
+
+/* FULL DARK MODE THEME FOR SMARTGROW MOBILE & WEB APP */
+[data-theme="dark"] {
+    --tp-bg-outer: #080f0c;
+    --tp-bg-app: #0e1713;
+    --tp-surface: #15221c;
+    --tp-surface-soft: #1b2c24;
+    --tp-forest: #123325;
+    --tp-ink: #eaf5ef;
+    --tp-muted: #93aba0;
+    --tp-border: #24382e;
+    --tp-green: #24b370;
+    --tp-green-dark: #8ce0b3;
+    --tp-green-soft: rgba(36, 179, 112, 0.16);
+    --tp-warning: #e6a23c;
+    --tp-warning-soft: rgba(230, 162, 60, 0.16);
+    --tp-danger: #f06553;
+    --tp-danger-soft: rgba(240, 101, 83, 0.16);
+}
+
+[data-theme="dark"] body {
+    background-color: var(--tp-bg-outer);
+    background-image: radial-gradient(circle at 50% 0%, #112119 0%, #080f0c 100%);
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .pwa-shell {
+    background-color: var(--tp-bg-app);
+    background-image: linear-gradient(180deg, #101b16 0%, #0e1713 50%, #0b130f 100%);
+    box-shadow: 0 0 48px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .pwa-header {
+    background: rgba(16, 27, 22, 0.92);
+    border-bottom-color: var(--tp-border);
+}
+
+[data-theme="dark"] .brand-logo-box {
+    background-color: #1b2c24;
+    border-color: var(--tp-border);
+}
+
+[data-theme="dark"] .pwa-bottom-nav {
+    background: rgba(18, 30, 24, 0.96);
+    border-top-color: var(--tp-border);
+}
+
+[data-theme="dark"] .telemetry-card,
+[data-theme="dark"] .chart-card,
+[data-theme="dark"] .control-list-group .list-group-item,
+[data-theme="dark"] .preset-choice-card,
+[data-theme="dark"] .preset-modal-content,
+[data-theme="dark"] .preset-empty-card {
+    background-color: var(--tp-surface);
+    border-color: var(--tp-border) !important;
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .chart-live-box,
+[data-theme="dark"] .chart-stat-pill,
+[data-theme="dark"] .chart-mode-seg,
+[data-theme="dark"] .light-hour-box,
+[data-theme="dark"] .growth-stage-step,
+[data-theme="dark"] .preset-apply-switch-box {
+    background-color: var(--tp-surface-soft);
+    border-color: var(--tp-border);
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .chart-seg-btn {
+    color: var(--tp-muted);
+}
+
+[data-theme="dark"] .chart-seg-btn.active {
+    background-color: var(--tp-green);
+    color: #081810;
+}
+
+[data-theme="dark"] .online-pill {
+    border-color: rgba(36, 179, 112, 0.34);
+}
+
+[data-theme="dark"] .alert-extreme-banner {
+    background-color: rgba(240, 101, 83, 0.14);
+    border-color: rgba(240, 101, 83, 0.35);
+    color: #ffb4a9;
+}
+
+[data-theme="dark"] .tone-card-warning {
+    --card-text: #ffd080;
+}
+
+[data-theme="dark"] .tone-card-danger {
+    --card-text: #ffb4a9;
+}
+
+[data-theme="dark"] .text-muted {
+    color: var(--tp-muted) !important;
+}
+
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] .growth-date-input,
+[data-theme="dark"] .custom-th-input {
+    background-color: #101b16;
+    border-color: var(--tp-border);
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .btn-close {
+    filter: invert(1) grayscale(100%) brightness(180%);
+}
+
+[data-theme="dark"] .btn-back-header {
+    background-color: var(--tp-surface);
+    border-color: var(--tp-border);
+    color: var(--tp-ink);
+}
+
+[data-theme="dark"] .btn-hero-action {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #f4fff8;
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+[data-theme="dark"] .preset-choice-card.active {
+    background-color: rgba(36, 179, 112, 0.14);
+    border-color: var(--tp-green) !important;
+}

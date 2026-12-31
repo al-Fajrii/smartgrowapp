@@ -77,35 +77,39 @@
         </div>
     </div>
 
-    <span class="online-pill flex-shrink-0 <?= $isOnline ? '' : 'is-offline' ?>" id="onlineBadge">
-        <span class="online-dot" id="onlineDot"></span>
-        <span id="onlineBadgeText"><?= $isOnline ? 'Terhubung' : 'Terputus' ?></span>
-    </span>
+    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <span class="online-pill <?= $isOnline ? '' : 'is-offline' ?>" id="onlineBadge" title="Status Koneksi">
+            <span class="online-dot" id="onlineDot"></span>
+            <span id="onlineBadgeText"><?= $isOnline ? 'Terhubung' : 'Terputus' ?></span>
+        </span>
+
+        <button type="button" class="mobile-theme-switch" id="mobileThemeToggle" onclick="toggleMobileTheme()"
+            aria-label="Ganti mode terang atau gelap" aria-pressed="false" title="Mode Gelap / Terang">
+            <span class="mobile-theme-knob" aria-hidden="true"></span>
+            <span class="mobile-theme-icon is-sun" aria-hidden="true"><i class="bi bi-sun-fill"></i></span>
+            <span class="mobile-theme-icon is-moon" aria-hidden="true"><i class="bi bi-moon-stars-fill"></i></span>
+        </button>
+
+        <div id="mobileAccountStrip" class="d-none">
+            <button type="button" class="mobile-header-avatar-btn" onclick="openAccountSettingsCard()"
+                aria-label="Info Akun" title="Akun SmartGrow">
+                <span class="mobile-account-avatar is-header" id="berandaAccountAvatar" aria-hidden="true">SG</span>
+            </button>
+            <span class="d-none" id="berandaAccountName"></span>
+            <span class="d-none" id="berandaAccountEmail"></span>
+            <span class="d-none" id="berandaAccountModeBadge"></span>
+        </div>
+    </div>
 </header>
 
 <div class="app-content-pad pt-3">
-    <!-- Strip Info Akun Aktif (Muncul otomatis saat pengguna sudah login / Mode Demo) -->
-    <div id="mobileAccountStrip" class="mobile-account-strip d-none mb-3" role="region" aria-label="Akun aktif">
-        <button type="button" class="mobile-account-strip-btn" onclick="openAccountSettingsCard()" aria-label="Lihat info akun dan tombol keluar">
-            <span class="mobile-account-avatar" id="berandaAccountAvatar" aria-hidden="true">SG</span>
-            <span class="min-w-0 text-start">
-                <span class="mobile-account-greeting text-truncate d-block" id="berandaAccountName">Halo, Pengguna</span>
-                <span class="mobile-account-email text-truncate d-block" id="berandaAccountEmail">-</span>
-            </span>
-        </button>
-        <span class="mobile-account-mode-pill flex-shrink-0" id="berandaAccountModeBadge">Akun</span>
-    </div>
-
-    <!-- Banner Peringatan Kondisi Kebun -->
+    <!-- Banner Peringatan Ringkas Kondisi Kebun -->
     <div id="extremeAlertBanner" class="alert-extreme-banner mb-3 <?= empty($activeAlerts) ? 'd-none' : '' ?>"
         role="alert">
-        <div class="d-flex align-items-start gap-2">
-            <i class="bi bi-exclamation-triangle-fill fs-5 mt-1 flex-shrink-0"></i>
-            <div class="min-w-0">
-                <div class="fw-bold" style="font-size: 0.8rem;">Perhatian Kebun!</div>
-                <div id="extremeAlertText" style="font-size: 0.73rem;">
-                    <?= esc(implode(' • ', $activeAlerts)) ?>
-                </div>
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+            <div id="extremeAlertText" class="min-w-0" style="font-size: 0.74rem; font-weight: 600; line-height: 1.38;">
+                <?= esc(implode(' • ', $activeAlerts)) ?>
             </div>
         </div>
     </div>

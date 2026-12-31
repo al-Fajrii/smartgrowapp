@@ -8,7 +8,7 @@
     <link rel="manifest" href="<?= base_url('manifest.json') ?>">
 
     <!-- PWA & Mobile App Meta Tags -->
-    <meta name="theme-color" content="#188655">
+    <meta name="theme-color" id="metaThemeColor" content="#188655">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">

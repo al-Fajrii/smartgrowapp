@@ -190,7 +190,7 @@ $indexHtml = <<<HTML
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SmartGrow — Mobile App</title>
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#188655">
+    <meta name="theme-color" id="metaThemeColor" content="#188655">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="icon" type="image/png" href="./assets/icons/icon-192x192.png">

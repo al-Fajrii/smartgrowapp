@@ -1051,13 +1051,13 @@ function buildPayloadFromSupabaseRows(deviceId, rawLogsDesc, thresholdRow, contr
             tempStatus = veryCold ? 'Sangat Dingin!' : 'Terlalu Dingin';
             tempTone = veryCold ? 'danger' : 'warning';
             tempIcon = 'bi-thermometer-snow';
-            alerts.push(`Suhu udara terlalu dingin (${tempVal.toFixed(1)}°C)`);
+            alerts.push(`Suhu dingin (${tempVal.toFixed(1)}°C)`);
         } else if (tempVal > maxTemp) {
             const veryHot = tempVal > (maxTemp + 3.0);
             tempStatus = veryHot ? 'Sangat Panas!' : 'Terlalu Panas';
             tempTone = veryHot ? 'danger' : 'warning';
             tempIcon = 'bi-thermometer-sun';
-            alerts.push(`Suhu udara terlalu panas (${tempVal.toFixed(1)}°C)`);
+            alerts.push(`Suhu panas (${tempVal.toFixed(1)}°C)`);
         } else {
             tempStatus = 'Suhu Ideal';
             tempTone = 'success';
@@ -1072,12 +1072,12 @@ function buildPayloadFromSupabaseRows(deviceId, rawLogsDesc, thresholdRow, contr
             moistureStatus = veryDry ? 'Sangat Kering!' : 'Tanah Kering';
             moistureTone = veryDry ? 'danger' : 'warning';
             moistureIcon = 'bi-exclamation-triangle-fill';
-            alerts.push(`Kelembaban tanah kurang (${Math.round(moistureVal)}%)`);
+            alerts.push(`Tanah kering (${Math.round(moistureVal)}%)`);
         } else if (moistureVal > maxMoisture) {
             moistureStatus = 'Terlalu Basah';
             moistureTone = 'warning';
             moistureIcon = 'bi-moisture';
-            alerts.push(`Media tanah terlalu basah (${Math.round(moistureVal)}%)`);
+            alerts.push(`Tanah terlalu basah (${Math.round(moistureVal)}%)`);
         } else {
             moistureStatus = 'Lembab Ideal';
             moistureTone = 'success';
@@ -1096,12 +1096,12 @@ function buildPayloadFromSupabaseRows(deviceId, rawLogsDesc, thresholdRow, contr
             waterStatus = 'Segera Isi Air';
             waterTone = 'warning';
             waterIcon = 'bi-exclamation-triangle-fill';
-            alerts.push('Air di dalam tangki mulai menipis');
+            alerts.push('Air tangki menipis');
         } else if (wlLow === 'empty') {
             waterStatus = 'Tangki Kosong!';
             waterTone = 'danger';
             waterIcon = 'bi-x-octagon-fill';
-            alerts.push('Air tangki habis! Pompa dimatikan otomatis demi keamanan.');
+            alerts.push('Tangki kosong • Pompa OFF');
         } else {
             waterStatus = 'Aman';
             waterTone = 'success';
@@ -2206,13 +2206,13 @@ function applyLiveSensorRowToCards(row) {
         tempStatus = veryCold ? 'Sangat Dingin!' : 'Terlalu Dingin';
         tempTone = veryCold ? 'danger' : 'warning';
         tempIcon = 'bi-thermometer-snow';
-        alerts.push(`Suhu udara terlalu dingin (${tempVal.toFixed(1)}°C)`);
+        alerts.push(`Suhu dingin (${tempVal.toFixed(1)}°C)`);
     } else if (tempVal > maxTemp) {
         const veryHot = tempVal > (maxTemp + 3.0);
         tempStatus = veryHot ? 'Sangat Panas!' : 'Terlalu Panas';
         tempTone = veryHot ? 'danger' : 'warning';
         tempIcon = 'bi-thermometer-sun';
-        alerts.push(`Suhu udara terlalu panas (${tempVal.toFixed(1)}°C)`);
+        alerts.push(`Suhu panas (${tempVal.toFixed(1)}°C)`);
     }
 
     let moistureStatus = 'Lembab Ideal', moistureTone = 'success', moistureIcon = 'bi-check-circle-fill';
@@ -2221,12 +2221,12 @@ function applyLiveSensorRowToCards(row) {
         moistureStatus = veryDry ? 'Sangat Kering!' : 'Tanah Kering';
         moistureTone = veryDry ? 'danger' : 'warning';
         moistureIcon = 'bi-exclamation-triangle-fill';
-        alerts.push(`Kelembaban tanah kurang (${Math.round(moistureVal)}%)`);
+        alerts.push(`Tanah kering (${Math.round(moistureVal)}%)`);
     } else if (moistureVal > maxMoisture) {
         moistureStatus = 'Terlalu Basah';
         moistureTone = 'warning';
         moistureIcon = 'bi-moisture';
-        alerts.push(`Media tanah terlalu basah (${Math.round(moistureVal)}%)`);
+        alerts.push(`Tanah terlalu basah (${Math.round(moistureVal)}%)`);
     }
 
     const wlLow = wlVal.toLowerCase();
@@ -2235,12 +2235,12 @@ function applyLiveSensorRowToCards(row) {
         waterStatus = 'Segera Isi Air';
         waterTone = 'warning';
         waterIcon = 'bi-exclamation-triangle-fill';
-        alerts.push('Air di dalam tangki mulai menipis');
+        alerts.push('Air tangki menipis');
     } else if (wlLow === 'empty') {
         waterStatus = 'Tangki Kosong!';
         waterTone = 'danger';
         waterIcon = 'bi-x-octagon-fill';
-        alerts.push('Air tangki habis! Pompa dimatikan otomatis demi keamanan.');
+        alerts.push('Tangki kosong • Pompa OFF');
     }
 
     const tf = evaluateTankFlushJs(
@@ -3950,7 +3950,50 @@ function bootMobileDashboardOnce() {
     });
 }
 
+const SMARTGROW_MOBILE_THEME_KEY = 'smartgrow_web_theme';
+
+function applyMobileTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    const btn = document.getElementById('mobileThemeToggle');
+    if (btn) {
+        btn.classList.toggle('is-dark', isDark);
+        btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    }
+    const meta = document.getElementById('metaThemeColor');
+    if (meta) {
+        meta.setAttribute('content', isDark ? '#0e1713' : '#188655');
+    }
+    if (telemetryChart && telemetryChart.options && telemetryChart.options.scales) {
+        const tickColor = isDark ? '#95b0a2' : '#6b7d73';
+        const gridColor = isDark ? 'rgba(149, 176, 162, 0.14)' : 'rgba(96, 113, 104, 0.09)';
+        if (telemetryChart.options.scales.x && telemetryChart.options.scales.x.ticks) {
+            telemetryChart.options.scales.x.ticks.color = tickColor;
+        }
+        if (telemetryChart.options.scales.y) {
+            if (telemetryChart.options.scales.y.ticks) telemetryChart.options.scales.y.ticks.color = tickColor;
+            if (telemetryChart.options.scales.y.grid) telemetryChart.options.scales.y.grid.color = gridColor;
+        }
+        telemetryChart.update('none');
+    }
+}
+
+function initMobileTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem(SMARTGROW_MOBILE_THEME_KEY); } catch (e) {}
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyMobileTheme((saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light'));
+}
+
+function toggleMobileTheme() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = (cur === 'dark') ? 'light' : 'dark';
+    try { localStorage.setItem(SMARTGROW_MOBILE_THEME_KEY, next); } catch (e) {}
+    applyMobileTheme(next);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    initMobileTheme();
     if (!_smartgrowAuthAllowed) return;
 
     const activeSession = getActiveAuthSession();
