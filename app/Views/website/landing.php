@@ -803,19 +803,26 @@
             if (prefersReduced || !('IntersectionObserver' in window)) {
                 revealEls.forEach(function (el) { el.classList.add('is-revealed'); });
             } else {
-                var revealObs = new IntersectionObserver(function (entries, observer) {
+                var revealObs = new IntersectionObserver(function (entries) {
                     var visibleBatch = 0;
                     entries.forEach(function (entry) {
+                        var target = entry.target;
+                        if (target._revealTimer) {
+                            clearTimeout(target._revealTimer);
+                            target._revealTimer = null;
+                        }
                         if (entry.isIntersecting) {
-                            var delay = Math.min(visibleBatch * 90, 360);
+                            var delay = Math.min(visibleBatch * 85, 320);
                             visibleBatch++;
-                            setTimeout(function () {
-                                entry.target.classList.add('is-revealed');
+                            target._revealTimer = setTimeout(function () {
+                                target.classList.add('is-revealed');
+                                target._revealTimer = null;
                             }, delay);
-                            observer.unobserve(entry.target);
+                        } else {
+                            target.classList.remove('is-revealed');
                         }
                     });
-                }, { threshold: 0.1, rootMargin: '0px 0px -20px 0px' });
+                }, { threshold: 0.08, rootMargin: '0px' });
                 revealEls.forEach(function (el) { revealObs.observe(el); });
             }
         });
